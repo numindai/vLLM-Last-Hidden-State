@@ -1,0 +1,105 @@
+{
+  "grid": [
+    [
+      1,
+      16,
+      16
+    ]
+  ],
+  "pixel_shape": [
+    256,
+    1536
+  ],
+  "pixel_dtype": "torch.bfloat16",
+  "exact_pixels": true,
+  "transformers_bf16": {
+    "bfloat16": {
+      "cosine": 1.0000001192092896,
+      "relative_l2": 0.0
+    },
+    "float32": {
+      "cosine": 0.999743640422821,
+      "relative_l2": 0.022651875391602516
+    }
+  },
+  "plugin-direct-2x2-mtp-snapshot": {
+    "bfloat16": {
+      "cosine": 0.9988507032394409,
+      "relative_l2": 0.04805799573659897
+    },
+    "float32": {
+      "cosine": 0.9992032647132874,
+      "relative_l2": 0.04006894677877426
+    }
+  },
+  "plugin-nocache-snapshot": {
+    "bfloat16": {
+      "cosine": 0.9986095428466797,
+      "relative_l2": 0.05286160483956337
+    },
+    "float32": {
+      "cosine": 0.9987847805023193,
+      "relative_l2": 0.04943125322461128
+    }
+  },
+  "plugin-tp1-dp2-snapshot": {
+    "bfloat16": {
+      "cosine": 0.9986095428466797,
+      "relative_l2": 0.05286160483956337
+    },
+    "float32": {
+      "cosine": 0.9987847805023193,
+      "relative_l2": 0.04943125322461128
+    }
+  },
+  "plugin-tp2-dp1-snapshot": {
+    "bfloat16": {
+      "cosine": 0.999344527721405,
+      "relative_l2": 0.03634262457489967
+    },
+    "float32": {
+      "cosine": 0.9994808435440063,
+      "relative_l2": 0.03236076608300209
+    }
+  },
+  "plugin-tp2-dp2-snapshot": {
+    "bfloat16": {
+      "cosine": 0.999344527721405,
+      "relative_l2": 0.03634262457489967
+    },
+    "float32": {
+      "cosine": 0.9994808435440063,
+      "relative_l2": 0.03236076608300209
+    }
+  },
+  "plugin-v2-compiled-snapshot": {
+    "bfloat16": {
+      "cosine": 0.9985131025314331,
+      "relative_l2": 0.05461708456277847
+    },
+    "float32": {
+      "cosine": 0.9987703561782837,
+      "relative_l2": 0.04968845844268799
+    }
+  },
+  "plugin-v2-eager-snapshot": {
+    "bfloat16": {
+      "cosine": 0.9986095428466797,
+      "relative_l2": 0.05286160483956337
+    },
+    "float32": {
+      "cosine": 0.9987847805023193,
+      "relative_l2": 0.04943125322461128
+    }
+  },
+  "plugin-v2-mtp-eager-snapshot": {
+    "bfloat16": {
+      "cosine": 0.9986143112182617,
+      "relative_l2": 0.05276096612215042
+    },
+    "float32": {
+      "cosine": 0.9988664984703064,
+      "relative_l2": 0.04774165898561478
+    }
+  }
+}

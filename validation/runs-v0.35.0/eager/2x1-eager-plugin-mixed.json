@@ -1,0 +1,134 @@
+{
+  "targeted": [
+    {
+      "rank": 0,
+      "success_delta": 6.0,
+      "comparisons": [
+        {
+          "cosine": 0.9999046921730042,
+          "relative_l2": 0.013968991115689278,
+          "prompt_tokens": 28,
+          "hidden_size": 1024
+        },
+        {
+          "cosine": 0.9999109506607056,
+          "relative_l2": 0.013387138955295086,
+          "prompt_tokens": 28,
+          "hidden_size": 1024
+        },
+        {
+          "cosine": 0.9992914795875549,
+          "relative_l2": 0.03770587593317032,
+          "prompt_tokens": 105,
+          "hidden_size": 1024
+        },
+        {
+          "cosine": 0.9998948574066162,
+          "relative_l2": 0.014560053125023842,
+          "prompt_tokens": 1628,
+          "hidden_size": 1024
+        },
+        {
+          "cosine": 0.9998923540115356,
+          "relative_l2": 0.014750813134014606,
+          "prompt_tokens": 1628,
+          "hidden_size": 1024
+        },
+        {
+          "cosine": 0.9996521472930908,
+          "relative_l2": 0.026382867246866226,
+          "prompt_tokens": 1705,
+          "hidden_size": 1024
+        }
+      ]
+    }
+  ],
+  "balanced_successes": [
+    18.0
+  ],
+  "model": "/tmp/vllm035-model",
+  "metrics_delta": {
+    "spec_decode_num_drafts_total": 0,
+    "spec_decode_num_draft_tokens_total": 0,
+    "spec_decode_num_accepted_tokens_total": 0,
+    "prefix_cache_hits_total": 10240.0
+  },
+  "repeated": [
+    {
+      "cosine": 1.000000238418579,
+      "relative_l2": 0.0,
+      "prompt_tokens": 28,
+      "hidden_size": 1024
+    },
+    {
+      "cosine": 0.9999999403953552,
+      "relative_l2": 0.0,
+      "prompt_tokens": 28,
+      "hidden_size": 1024
+    },
+    {
+      "cosine": 1.000000238418579,
+      "relative_l2": 0.0,
+      "prompt_tokens": 105,
+      "hidden_size": 1024
+    },
+    {
+      "cosine": 0.9999253153800964,
+      "relative_l2": 0.012250763364136219,
+      "prompt_tokens": 1628,
+      "hidden_size": 1024
+    },
+    {
+      "cosine": 0.9999203085899353,
+      "relative_l2": 0.012665745802223682,
+      "prompt_tokens": 1628,
+      "hidden_size": 1024
+    },
+    {
+      "cosine": 0.9999091625213623,
+      "relative_l2": 0.013511973433196545,
+      "prompt_tokens": 1705,
+      "hidden_size": 1024
+    }
+  ],
+  "control": [
+    {
+      "cosine": 0.9999046921730042,
+      "relative_l2": 0.013968991115689278,
+      "prompt_tokens": 28,
+      "hidden_size": 1024
+    },
+    {
+      "cosine": 0.9999109506607056,
+      "relative_l2": 0.013387138955295086,
+      "prompt_tokens": 28,
+      "hidden_size": 1024
+    },
+    {
+      "cosine": 0.9992914795875549,
+      "relative_l2": 0.03770587593317032,
+      "prompt_tokens": 105,
+      "hidden_size": 1024
+    },
+    {
+      "cosine": 0.9998948574066162,
+      "relative_l2": 0.014560053125023842,
+      "prompt_tokens": 1628,
+      "hidden_size": 1024
+    },
+    {
+      "cosine": 0.9998923540115356,
+      "relative_l2": 0.014750813134014606,
+      "prompt_tokens": 1628,
+      "hidden_size": 1024
+    },
+    {
+      "cosine": 0.9996521472930908,
+      "relative_l2": 0.026382867246866226,
+      "prompt_tokens": 1705,
+      "hidden_size": 1024
+    }
+  ],
+  "streaming": true,
+  "mixed_traffic": true
+}

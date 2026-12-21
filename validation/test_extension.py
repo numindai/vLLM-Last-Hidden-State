@@ -1,221 +1,95 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
-"""Guard packed prompt-row selection and cancellation without loading a model.
+"""Real scheduler messages, TP aggregation and engine codec with a fake forward."""
 
-The hook receives final normalized states for a packed batch. The cheapest check
-for wrong-row extraction uses uneven prompt spans, reversed request IDs, and
-padding. Actual model and HTTP behavior is checked by validate_hidden_state.py.
-Chunk transitions and cached offsets must not select an earlier prompt row or
-replace an owned result when a later batch advances past the prompt.
-"""
-
-import asyncio
+import struct
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
 
 import numpy as np
 import pytest
 import torch
+from runtime_fixtures import config
 from vllm.config import CompilationMode
+from vllm.distributed.kv_transfer.kv_connector.utils import KVOutputAggregator
 from vllm.distributed.kv_transfer.kv_connector.v1.base import KVConnectorRole
-from vllm.entrypoints.openai.chat_completion.protocol import ChatCompletionRequest
 from vllm.sampling_params import SamplingParams
-from vllm.v1.core.sched.output import CachedRequestData, NewRequestData, SchedulerOutput
+from vllm.v1.core.sched.output import NewRequestData, SchedulerOutput
+from vllm.v1.engine import EngineCoreOutput
+from vllm.v1.outputs import KVConnectorOutput, ModelRunnerOutput
+from vllm.v1.request import RequestStatus
+from vllm.v1.serial_utils import MsgpackDecoder, MsgpackEncoder
 
-from vllm_last_hidden_state.compat import V2CaptureAdapter
-from vllm_last_hidden_state.connector import (
-    FLAG,
-    HANDLE,
-    LastHiddenStateConnector,
-    VectorMetadata,
-)
-from vllm_last_hidden_state.endpoint import ChatWithLastHiddenState
-
-
-@pytest.fixture
-def connector():
-    instance = object.__new__(LastHiddenStateConnector)
-    instance.hidden_size = 3
-    instance.results = {}
-    instance.cancelled = {}
-    return instance
-
-
-@pytest.fixture
-def runner():
-    def request(tokens, handle):
-        return SimpleNamespace(
-            prompt_token_ids=tokens,
-            sampling_params=SimpleNamespace(
-                max_tokens=1,
-                extra_args={"kv_transfer_params": {FLAG: True, HANDLE: handle}},
-            ),
-        )
-
-    return SimpleNamespace(
-        requests={"a": request([10, 11, 12], "ha"), "b": request([20, 21], "hb")},
-        input_batch=SimpleNamespace(
-            req_ids=["b", "a"],
-            num_computed_tokens_np=np.array([0, 0]),
-            query_start_loc_np=np.array([0, 2, 5]),
-        ),
-        execute_model=lambda *args: None,
-    )
-
-
-def capture_batch(connector, runner, output):
-    adapter = V2CaptureAdapter(runner, connector)
-    adapter.requests = runner.requests
-    connector.capture_rows(adapter.rows(runner.input_batch), output)
+from vllm_last_hidden_state import FLAG, HANDLE, RESULT
+from vllm_last_hidden_state.capture import Capture, Prompt
+from vllm_last_hidden_state.compat import CaptureAdapter
+from vllm_last_hidden_state.connector import LastHiddenStateConnector, StepResults
+from vllm_last_hidden_state.endpoint import decode_vector
 
 
 @pytest.mark.parametrize("dtype", [torch.float16, torch.bfloat16, torch.float32])
 @pytest.mark.parametrize("quantization", [None, "compressed-tensors", "awq", "gptq"])
 @pytest.mark.parametrize("method", [None, "mtp", "eagle3"])
-def test_runtime_settings_delegate_precision_to_upstream(dtype, quantization, method):
-    config = SimpleNamespace(
-        kv_transfer_config=SimpleNamespace(),
-        parallel_config=SimpleNamespace(
-            distributed_executor_backend="mp",
-            tensor_parallel_size=1,
-            pipeline_parallel_size=1,
-            data_parallel_size=1,
-            decode_context_parallel_size=1,
-            prefill_context_parallel_size=1,
-        ),
-        device_config=SimpleNamespace(device_type="cpu"),
-        model_config=SimpleNamespace(
-            dtype=dtype, quantization=quantization, get_hidden_size=lambda: 3
-        ),
-        speculative_config=SimpleNamespace(method=method) if method else None,
-        compilation_config=SimpleNamespace(mode=CompilationMode.NONE),
-        lora_config=None,
-    )
+def test_precision_belongs_to_upstream(dtype, quantization, method):
+    settings = config()
+    settings.model_config.dtype = dtype
+    settings.model_config.quantization = quantization
+    settings.speculative_config = SimpleNamespace(method=method) if method else None
     if method == "eagle3":
         with pytest.raises(ValueError, match="MTP speculative decoding only"):
-            LastHiddenStateConnector(config, KVConnectorRole.WORKER, None)
+            LastHiddenStateConnector(settings, KVConnectorRole.WORKER, None)
     else:
-        connector = LastHiddenStateConnector(config, KVConnectorRole.WORKER, None)
+        connector = LastHiddenStateConnector(settings, KVConnectorRole.WORKER, None)
         assert connector.hidden_size == 3
 
 
-@pytest.mark.parametrize("dtype", [torch.float16, torch.bfloat16, torch.float32])
-def test_precision_and_speculative_verification_preserve_prompt_state(
-    connector, runner, dtype
+@pytest.mark.parametrize(
+    "option",
+    [
+        {"distributed_executor_backend": "ray"},
+        {"data_parallel_backend": "ray"},
+        {"decode_context_parallel_size": 2},
+        {"prefill_context_parallel_size": 2},
+        {"pipeline_parallel_size": 2},
+        {"enable_elastic_ep": True},
+        {"enable_fault_tolerance": True},
+    ],
+)
+def test_unsupported_parallel_modes(option):
+    with pytest.raises(ValueError):
+        LastHiddenStateConnector(config(**option), KVConnectorRole.SCHEDULER, None)
+
+
+def finished(
+    req_id="a", handle="ha", length=3, status=RequestStatus.FINISHED_LENGTH_CAPPED
 ):
-    states = torch.arange(15, dtype=dtype).reshape(5, 3) / 8
-    expected = states[4].float().tolist()
-    capture_batch(connector, runner, states)
-    # Drafting may reuse output storage; verification packs several decode rows.
-    states.zero_()
-    runner.input_batch.num_computed_tokens_np[:] = [2, 3]
-    runner.input_batch.query_start_loc_np[:] = [0, 3, 6]
-    capture_batch(connector, runner, torch.full((6, 3), 99, dtype=dtype))
-    assert connector.take("ha")["vector"] == expected
-
-
-def test_final_prompt_rows_follow_batch_order_and_ignore_padding(connector, runner):
-    states = torch.arange(24, dtype=torch.float32).reshape(8, 3)
-    capture_batch(connector, runner, (states, torch.zeros_like(states)))
-    a, b = connector.take("ha"), connector.take("hb")
-    assert a["vector"] == states[4].tolist()
-    assert b["vector"] == states[1].tolist()
-    assert (a["position"], a["token_id"]) == (2, 12)
-    states.zero_()
-    assert b["vector"] == [3.0, 4.0, 5.0]
-    assert connector.take("ha") is None
-
-
-def test_cancel_before_capture_discards_only_that_request(connector, runner):
-    connector.discard("ha")
-    capture_batch(connector, runner, torch.ones(5, 3))
-    assert connector.take("ha") is None
-    assert connector.take("hb")["vector"] == [1.0] * 3
-
-
-def test_invalid_prompt_span_returns_error_instead_of_neighbor_state(connector, runner):
-    runner.input_batch.query_start_loc_np[-1] = 6
-    capture_batch(connector, runner, torch.ones(5, 3))
-    assert "error" in connector.take("ha")
-    assert "vector" in connector.take("hb")
-
-
-def test_cached_prefix_offsets_select_the_uncached_final_rows(connector, runner):
-    runner.input_batch.num_computed_tokens_np[:] = [1, 2]
-    runner.input_batch.query_start_loc_np[:] = [0, 1, 2]
-    states = torch.arange(6, dtype=torch.float32).reshape(2, 3)
-    capture_batch(connector, runner, states)
-    assert connector.take("hb")["vector"] == states[0].tolist()
-    assert connector.take("ha")["vector"] == states[1].tolist()
-
-
-def test_chunked_prefill_waits_for_final_chunk_and_keeps_completed_result(
-    connector, runner
-):
-    runner.input_batch.query_start_loc_np[:] = [0, 2, 3]
-    capture_batch(connector, runner, torch.ones(3, 3))
-    assert "ha" not in connector.results
-    assert connector.results["hb"][1]["vector"] == [1.0] * 3
-    runner.input_batch.num_computed_tokens_np[:] = [2, 1]
-    runner.input_batch.query_start_loc_np[:] = [0, 1, 3]
-    states = torch.arange(9, dtype=torch.float32).reshape(3, 3)
-    capture_batch(connector, runner, states)
-    assert connector.take("ha")["vector"] == states[2].tolist()
-    assert connector.take("hb")["vector"] == [1.0] * 3
-    capture_batch(connector, runner, states)
-    assert connector.take("hb") is None
-
-
-def test_ordinary_request_does_not_capture_or_delay_blocks(connector, runner):
-    for request in runner.requests.values():
-        request.sampling_params.extra_args = {}
-    capture_batch(connector, runner, torch.ones(5, 3))
-    assert connector.results == {}
-    assert connector.request_finished(SimpleNamespace(kv_transfer_params=None), []) == (
-        False,
-        None,
+    return SimpleNamespace(
+        request_id=req_id,
+        num_prompt_tokens=length,
+        status=status,
+        kv_transfer_params={FLAG: True, HANDLE: handle} if handle else None,
     )
-    assert connector.build_connector_meta(None) == VectorMetadata()
 
 
-def test_completion_returns_handle_without_reporting_kv_transfers(connector):
-    """0.30's transfer snapshot must not turn extraction into an async KV send."""
-    request = SimpleNamespace(kv_transfer_params={FLAG: True, HANDLE: "handle"})
-    assert connector.request_finished_all_groups(request, ([1], [2])) == (
-        False,
-        {HANDLE: "handle"},
+def scheduler(replica=0):
+    return LastHiddenStateConnector(
+        config(replica=replica), KVConnectorRole.SCHEDULER, None
     )
-    transfers = connector.get_transfer_results({"request-id"})
-    assert not transfers.finished_sending
-    assert not transfers.finished_recving
-    assert not transfers.failed_recving
-    assert not connector.register_finished_partial_tail(request, ([1],), [(0, 1, 2)])
-    assert not connector.has_pending_block_frees()
-
-
-def test_recomputed_final_prompt_replaces_state_from_a_preempted_forward(
-    connector, runner
-):
-    capture_batch(connector, runner, torch.ones(5, 3))
-    capture_batch(connector, runner, torch.full((5, 3), 2.0))
-    assert connector.take("ha")["vector"] == [2.0] * 3
 
 
 @pytest.fixture
-def v2_capture(connector):
-    """Real scheduler messages; a CPU fixture replaces only model execution."""
+def execute():
     runner = SimpleNamespace(execute_model_state=None)
+    connector = LastHiddenStateConnector(config(), KVConnectorRole.WORKER, None)
 
-    def forward(schedule, intermediate_tensors, dummy_run, *, batch=None, states=None):
+    def forward(schedule, intermediate_tensors, dummy_run, *, batch, states):
         if states is None:
             return "no forward"
         runner.execute_model_state = SimpleNamespace(
             input_batch=batch, hidden_states=states
         )
-        return None
 
     runner.execute_model = forward
-    adapter = V2CaptureAdapter(runner, connector)
+    adapter = CaptureAdapter(runner, connector)
 
     def run(
         ids=(),
@@ -232,163 +106,235 @@ def v2_capture(connector):
             req_ids=list(ids),
             num_computed_tokens_np=np.array(computed),
             query_start_loc_np=np.array(starts),
-            # Request-state slots are not batch-row indices.
             idx_mapping_np=np.arange(len(ids))[::-1] + 5,
         )
-        schedule = SchedulerOutput(
-            scheduled_new_reqs=[
-                NewRequestData(
-                    req_id=req_id,
-                    prompt_token_ids=tokens,
-                    mm_features=[],
-                    sampling_params=SamplingParams(
-                        max_tokens=1,
-                        extra_args={"kv_transfer_params": {FLAG: True, HANDLE: handle}}
-                        if handle
-                        else {},
-                    ),
-                    pooling_params=None,
-                    block_ids=([],),
-                    num_computed_tokens=0,
-                    lora_request=None,
-                    prefill_token_ids=tokens,
-                )
-                for req_id, tokens, handle in new
-            ],
-            scheduled_cached_reqs=CachedRequestData.make_empty(),
-            num_scheduled_tokens=dict(zip(ids, np.diff(starts).tolist())),
-            total_num_scheduled_tokens=starts[-1],
-            scheduled_spec_decode_tokens={},
-            scheduled_encoder_inputs={},
-            finished_req_ids=set(finished),
-            free_encoder_mm_hashes=[],
-            preempted_req_ids=set(preempted),
+        schedule = SchedulerOutput.make_empty()
+        schedule.scheduled_new_reqs = [
+            NewRequestData(
+                req_id=req_id,
+                prompt_token_ids=tokens,
+                mm_features=[],
+                sampling_params=SamplingParams(
+                    max_tokens=1,
+                    extra_args={"kv_transfer_params": {FLAG: True, HANDLE: handle}}
+                    if handle
+                    else {},
+                ),
+                pooling_params=None,
+                block_ids=([],),
+                num_computed_tokens=0,
+                lora_request=None,
+                prefill_token_ids=tokens,
+            )
+            for req_id, tokens, handle in new
+        ]
+        schedule.num_scheduled_tokens = dict(
+            zip(ids, np.diff(starts).tolist(), strict=True)
         )
-        return adapter(schedule, dummy_run=dummy, batch=batch, states=states)
+        schedule.total_num_scheduled_tokens = starts[-1]
+        schedule.finished_req_ids = set(finished)
+        schedule.preempted_req_ids = set(preempted)
+        adapter(schedule, dummy_run=dummy, batch=batch, states=states)
+        result = connector.build_connector_worker_meta()
+        assert connector.build_connector_worker_meta() is None
+        return result
 
     return adapter, run
 
 
-def test_v2_mixed_batch_uses_prompt_offsets_and_owns_target_before_drafting(
-    connector, v2_capture
-):
-    adapter, run = v2_capture
-    states = torch.arange(18, dtype=torch.float32).reshape(6, 3)
-    # B is completing normal prefill; A has a cached prefix; C is ordinary.
+def complete(request, *steps, replica=0):
+    """Match Scheduler.update_from_output order including M-RoPE's shallow copy."""
+    connector = scheduler(replica)
+    delay, params = connector.request_finished_all_groups(request, ([1], [2]))
+    assert not delay
+    output = EngineCoreOutput(
+        request_id=request.request_id,
+        new_token_ids=[8],
+        kv_transfer_params={**params, "mrope_position_delta": 12},
+    )
+    workers = [
+        ModelRunnerOutput(
+            req_ids=[request.request_id],
+            kv_connector_output=KVConnectorOutput(kv_connector_worker_meta=step),
+        )
+        for step in steps
+    ]
+    aggregated = KVOutputAggregator(len(workers)).aggregate(workers)
+    connector.update_connector_output(aggregated.kv_connector_output)
+    assert not connector._completions
+    wire = MsgpackEncoder().encode(output)
+    decoded = MsgpackDecoder(EngineCoreOutput).decode(wire)
+    return decode_vector(
+        decoded.kv_transfer_params, request.kv_transfer_params[HANDLE], 3
+    )
+
+
+@pytest.mark.parametrize("dtype", [torch.float16, torch.bfloat16, torch.float32])
+def test_mixed_batch_offsets_padding_and_ownership_before_drafting(execute, dtype):
+    adapter, run = execute
+    states = torch.arange(24, dtype=dtype).reshape(8, 3)
+    step = run(
+        ["b", "a", "c"],
+        [0, 2, 0],
+        [0, 2, 3, 4],
+        new=[("a", [10, 11, 12], "ha"), ("b", [20, 21], "hb"), ("c", [30], None)],
+        states=states,
+    )
+    states.fill_(99)
+    assert set(step.captures) == {"a", "b"}
+    assert not adapter.prompts
+    assert run(["a", "b"], [3, 2], [0, 3, 6], states=states) is None
+    assert complete(finished(), step, None) == [6.0, 7.0, 8.0]
+    assert complete(finished("b", "hb", 2), step, None) == [3.0, 4.0, 5.0]
+
+
+def test_chunks_preemption_and_reused_ids(execute):
+    adapter, run = execute
+    new = [("a", [10, 11, 12], "ha")]
+    assert run(["a"], [0], [0, 2], new=new, states=torch.ones(2, 3)) is None
+    assert adapter.prompts == {"a": Prompt("ha", 2)}
+    run(preempted=["a"])
+    assert not adapter.prompts
+    old = run(["a"], [2], [0, 1], new=new, states=torch.ones(1, 3))
+    # A stale async step can be discarded after it has already captured.
+    run(preempted=["a"])
+    step = run(["a"], [2], [0, 1], new=new, states=torch.full((1, 3), 3.0))
+    assert complete(finished(), step) == [3.0] * 3
+    with pytest.raises(ValueError, match="identity"):
+        complete(finished(handle="new"), old)
     assert (
         run(
-            ["b", "a", "c"],
-            [0, 2, 0],
-            [0, 2, 3, 4],
-            new=[("a", [10, 11, 12], "ha"), ("b", [20, 21], "hb"), ("c", [30], None)],
-            states=states,
+            ["a"],
+            [0],
+            [0, 1],
+            new=[("a", [10], None)],
+            finished=["a"],
+            states=torch.ones(1, 3),
         )
         is None
     )
-    assert set(adapter.requests) == {"a", "b"}
-    # Emulate MTP overwriting reusable target output, then speculative decode.
-    states.fill_(99)
-    run(["a", "b"], [3, 2], [0, 3, 6], states=states)
-    assert connector.take("ha") == {
-        "vector": [6.0, 7.0, 8.0],
-        "position": 2,
-        "token_id": 12,
-    }
-    assert connector.take("hb")["vector"] == [3.0, 4.0, 5.0]
 
 
-def test_v2_chunks_and_preemption_recapture_then_release_request_metadata(
-    connector, v2_capture
-):
-    adapter, run = v2_capture
-    new = [("a", [10, 11, 12], "ha")]
-    run(["a"], [0], [0, 2], new=new, states=torch.ones(2, 3))
-    assert connector.results == {}
-    run(["a"], [2], [0, 1], states=torch.full((1, 3), 2.0))
-    run(preempted=["a"])
-    assert adapter.requests == {}
-    run(["a"], [2], [0, 1], new=new, states=torch.full((1, 3), 3.0))
+def test_dummy_and_no_forward_steps_cannot_reuse_state(execute):
+    adapter, run = execute
+    run(["a"], [0], [0, 1], new=[("a", [10, 11], "ha")], states=torch.ones(1, 3))
+    assert (
+        run(
+            ["a"],
+            [1],
+            [0, 1],
+            dummy=True,
+            finished=["a"],
+            states=torch.full((1, 3), 99.0),
+        )
+        is None
+    )
+    assert run(["a"], [1], [0, 1]) is None
+    assert set(adapter.prompts) == {"a"}
     run(finished=["a"])
-    assert adapter.requests == {}
-    # Metadata cleanup must not discard the result before the retrieval RPC.
-    assert connector.take("ha")["vector"] == [3.0] * 3
+    assert not adapter.prompts
 
 
-def test_v2_dummy_and_no_forward_steps_cannot_capture_stale_output(
-    connector, v2_capture
-):
-    adapter, run = v2_capture
-    run(["a"], [0], [0, 1], new=[("a", [10], "ha")], states=torch.ones(1, 3))
-    connector.take("ha")
-    run(
-        ["a"],
-        [0],
-        [0, 1],
-        new=[("dummy", [20], "hd")],
-        finished=["a"],
-        states=torch.full((1, 3), 99.0),
-        dummy=True,
+def test_ordinary_and_aborted_requests_leave_no_payload(execute):
+    adapter, run = execute
+    connector = scheduler()
+    for request in [
+        finished(handle=None),
+        finished(status=RequestStatus.FINISHED_ABORTED),
+    ]:
+        assert connector.request_finished(request, []) == (False, None)
+    assert (
+        not connector.requires_kv_delivery and not connector.has_pending_block_frees()
     )
-    assert set(adapter.requests) == {"a"}
-    assert run(["a"], [0], [0, 1]) == "no forward"
-    assert connector.results == {}
-
-
-def test_v2_cancellation_and_reused_request_ids_do_not_leak_results(
-    connector, v2_capture
-):
-    adapter, run = v2_capture
-    connector.discard("ha")
-    run(["a"], [0], [0, 1], new=[("a", [10], "ha")], states=torch.ones(1, 3))
-    assert connector.take("ha") is None
-    run(
-        ["a"],
-        [0],
-        [0, 1],
-        finished=["a"],
-        new=[("a", [20], "hb")],
-        states=torch.full((1, 3), 2.0),
+    transfers = connector.get_transfer_results({"a"})
+    assert not (
+        transfers.finished_sending
+        or transfers.finished_recving
+        or transfers.failed_recving
     )
-    assert connector.take("hb") == {"vector": [2.0] * 3, "position": 0, "token_id": 20}
-    run(["a"], [0], [0, 1], new=[("a", [30], None)], states=torch.ones(1, 3))
-    assert adapter.requests == {}
-    assert connector.results == {}
+    assert not connector.register_finished_partial_tail(finished(), ([1],), [(0, 1, 2)])
+    for i in range(1100):
+        step = run(
+            ["a"], [0], [0, 1], new=[("a", [1], str(i))], states=torch.ones(1, 3)
+        )
+        connector.update_connector_output(
+            KVConnectorOutput(kv_connector_worker_meta=step)
+        )
+        assert not connector._completions and not adapter.prompts
 
 
-@pytest.mark.parametrize("states", [torch.full((1, 3), float("nan")), torch.ones(1, 4)])
-def test_v2_invalid_vectors_return_errors(connector, v2_capture, states):
-    _, run = v2_capture
-    run(["a"], [0], [0, 1], new=[("a", [10], "ha")], states=states)
-    result = connector.take("ha")
-    assert "error" in result
-    assert "vector" not in result
+@pytest.mark.parametrize(
+    ("states", "starts", "error"),
+    [
+        (torch.ones(1, 4), [0, 1], "shape"),
+        (torch.ones(1, 3), [0, 2], "span"),
+        (torch.full((1, 3), float("nan")), [0, 1], "finite"),
+    ],
+)
+def test_invalid_capture_is_an_explicit_failure(execute, states, starts, error):
+    _, run = execute
+    step = run(["a"], [2], starts, new=[("a", [10, 11, 12], "ha")], states=states)
+    with pytest.raises(ValueError, match=error):
+        complete(finished(), step)
 
 
-@pytest.mark.asyncio
-async def test_cancelled_chat_discards_the_same_internal_handle():
-    started = asyncio.Event()
-    captured = {}
+def test_missing_duplicate_inconsistent_and_failed_results():
+    row = Capture(Prompt("ha", 2), struct.pack("<3f", 1, 2, 3))
+    step = StepResults(0, {"a": row})
+    for steps, error in [
+        ([None, None], "Missing capture metadata"),
+        ([StepResults(0, {})], "Missing final"),
+        ([StepResults(1, {"a": row})], "wrong replica"),
+        ([StepResults(0, {"a": Capture(Prompt("ha", 1))})], "position mismatch"),
+        (
+            [StepResults(0, {"a": Capture(row.prompt, error="worker failure")})],
+            "worker failure",
+        ),
+        ([step, step], "Multiple tensor ranks"),
+    ]:
+        with pytest.raises(ValueError, match=error):
+            complete(finished(), *steps)
+    with pytest.raises(ValueError, match="payload"):
+        decode_vector({HANDLE: "ha", RESULT: {"data": b"x"}}, "ha", 3)
 
-    async def generate(request, raw_request):
-        captured["handle"] = request.kv_transfer_params[HANDLE]
-        started.set()
-        await asyncio.Event().wait()
 
-    engine = SimpleNamespace(collective_rpc=AsyncMock(return_value=[None]))
-    handler = ChatWithLastHiddenState(
-        SimpleNamespace(create_chat_completion=generate), engine
-    )
-    request = ChatCompletionRequest(
-        model="test",
-        messages=[{"role": "user", "content": "hello"}],
-        max_tokens=1,
-        kv_transfer_params={FLAG: True},
-    )
-    task = asyncio.create_task(handler.create_chat_completion(request))
-    await started.wait()
-    task.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await task
-    engine.collective_rpc.assert_awaited_once_with(
-        "last_hidden_state_discard", args=(captured["handle"],)
-    )
+@pytest.mark.parametrize("setting", ["role", "scheduler", "lora", "device", "compiler"])
+def test_unsupported_runtime_contracts(setting):
+    settings = config()
+    if setting == "role":
+        settings.kv_transfer_config.kv_role = "kv_consumer"
+    elif setting == "scheduler":
+        settings.scheduler_config = SimpleNamespace(
+            scheduler_cls="custom", get_scheduler_cls=lambda: object
+        )
+    elif setting == "lora":
+        settings.lora_config = object()
+    elif setting == "device":
+        settings.device_config.device_type = "xpu"
+    else:
+        settings.compilation_config.mode = CompilationMode.STOCK_TORCH_COMPILE
+    with pytest.raises(ValueError):
+        LastHiddenStateConnector(settings, KVConnectorRole.SCHEDULER, None)
+
+
+def test_replica_local_completions_are_isolated_and_drained_per_step():
+    replicas = [scheduler(i) for i in range(2)]
+    outputs = {}
+    for i, connector in enumerate(replicas):
+        for req_id in ("a", "b"):
+            handle = f"{i}-{req_id}"
+            _, params = connector.request_finished(finished(req_id, handle), [])
+            outputs[handle] = params
+    for i in (1, 0):
+        handle = f"{i}-a"
+        data = struct.pack("<3f", i, 2, 3)
+        step = StepResults(i, {"a": Capture(Prompt(handle, 2), data)})
+        replicas[i].update_connector_output(
+            KVConnectorOutput(kv_connector_worker_meta=step)
+        )
+        assert not replicas[i]._completions
+        assert decode_vector(outputs[handle], handle, 3) == [i, 2, 3]
+        with pytest.raises(ValueError, match="Missing final"):
+            decode_vector(outputs[f"{i}-b"], f"{i}-b", 3)
+        if i == 1:
+            assert outputs["0-a"][RESULT] == {}

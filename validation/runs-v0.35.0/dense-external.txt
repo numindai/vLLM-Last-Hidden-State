@@ -1,0 +1,3 @@
+(MainProcess pid=9) INFO 12-21 13:19:24 [model.py:788] Resolved architecture: Qwen3_5ForConditionalGeneration
+(MainProcess pid=9) INFO 12-21 13:19:24 [model.py:2434] Using max model len 4096
+Rejected: Non-MoE models do not support external data parallel mode. For external load balancing, launch independent vLLM instances without --data-parallel-* arguments.

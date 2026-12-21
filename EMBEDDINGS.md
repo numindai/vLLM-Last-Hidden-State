@@ -45,48 +45,71 @@ chunk boundaries, and padding. A partial chunk that has not reached the final
 prompt token must not produce a vector. Copy into owned CPU memory before the
 runner or drafter can reuse the output buffer.
 
-## Additive implementation
+## Execution and ownership in vLLM 0.35.0
 
-Do not modify upstream source in the package's `vllm/` submodule.
+The package uses the Python endpoint, worker extension and KV connector APIs.
+It makes one instance-local adaptation to the target runner. It requires no
+changes to upstream source.
 
-1. `serve.py` validates effective upstream CLI/YAML settings, activates the
-   endpoint/worker/connector, supplies `mp` when missing, and selects the Python
-   frontend. Precision remains an upstream/caller decision; the obsolete runner
-   environment variable is passed through for upstream validation.
-2. `endpoint.py` validates opt-in requests, creates request handles, delegates
-   ordinary chat work, and includes the retrieved vector in the response.
-3. `compat.py` checks vLLM 0.34.0 and installs an instance-local execute wrapper
-   for the remaining CPU/GPU runner (formerly V2). It captures fresh target
-   `execute_model_state` before sampling/drafting; it tracks only opted-in
-   metadata through chunking and preemption.
-4. `connector.py` selects the final prompt row, stores bounded request results,
-   and propagates a handle through completion metadata. `worker.py` exposes
-   initialization, take, and discard RPCs. Cleanup covers errors/cancellation.
+1. `serve.py` runs the upstream parser for CLI/YAML precedence and supplies
+   missing activation flags. `compat.py` checks the exact release, executor,
+   scheduling and model contracts. Each API process initializes every managed
+   engine after model warmup. Its sole utility RPC is idempotent and checks
+   every returned TP rank, DP index and hidden size, with a 120-second deadline.
+2. `endpoint.py` delegates ordinary traffic. For extraction it validates the
+   effective output limit (`max_completion_tokens` takes precedence), rejects
+   streaming, multiple choices and beam search, and replaces any caller handle
+   with a fresh UUID. Upstream forwards this through sampling extra arguments.
+   vLLM handles request routing, aborts and response delivery to the originating
+   API process.
+3. `worker.py` uses the actual TP group rank. Both native text and multimodal
+   wrappers reach `Qwen3_5Model`, which inherits `Qwen3NextModel.forward`.
+   Standard row-parallel projections reduce their partial outputs. The MoE
+   sequence-parallel path gathers normalized rows and removes token padding
+   before returning. The final RMSNorm therefore yields a complete hidden
+   dimension and all active positions on TP rank zero of **each** replica.
+   Sharding the vocabulary projection or the later sampling batch does not
+   shard this boundary. Other TP ranks keep their original execute method.
+4. The owner tracks only a handle and final position per opted-in prefill.
+   It removes finished or preempted identities before accepting new and resumed
+   requests. `capture.py` indexes fresh `execute_model_state.hidden_states` at
+   `query_start_loc_np[i] + prompt_length - 1 - num_computed_tokens_np[i]`
+   if inside the actual query span for batch row `i`. It ignores padding,
+   dummy/no-forward steps and partial chunks. A real cache hit still recomputes
+   the final prompt token. Capture completes before sampling and MTP drafting.
+   An owned little-endian float32 byte string survives buffer reuse.
+5. The worker connector drains that step's captures exactly once in
+   `build_connector_worker_meta`. Normal executor aggregation passes the owner's
+   metadata to the same engine's scheduler. A second contributor invalidates
+   the batch. No extra TP collective, cross-replica vector broadcast or
+   per-request utility RPC occurs.
 
-These capture hooks/wrappers are deliberate runtime adaptations, not a public
-upstream hidden-state callback. The direct output path in the upstream PR is
-simpler inside vLLM itself; the package's connector/RPC transport keeps this
-installation additive. Share API semantics and behavioral tests, not necessarily
-transport internals.
+### Completion ordering and cleanup
 
-## Scope and evidence
+The standard and async schedulers share `Scheduler.update_from_output`. They
+call `request_finished_all_groups` while building each successful completion,
+then `update_connector_output` before returning the outputs for serialization.
+The connector keeps a reference to a **nested** payload in each completion
+because the M-RoPE path can shallow-copy the outer dictionary. The latter
+callback fills those payloads and clears its references in that same step.
+The engine codec carries bytes and the handle until the endpoint checks the
+handle, byte length and finiteness, then returns only the public vector.
 
-Current guards allow native Qwen3.5, one local `mp` worker, the remaining CPU/CUDA
-runner, compatible compilation modes, and MTP only among speculative methods. LoRA,
-distributed parallelism, other KV connectors, and other model families remain
-unsupported. Dtype/quantization validation belongs to upstream vLLM.
+The scheduler checks replica index, internal request ID, UUID and final
+position. Dense DP resets the worker's `data_parallel_rank` to zero, so
+the durable replica identity is `data_parallel_index`. Missing or inconsistent
+captures and worker-reported errors fail extraction. Upstream generation
+errors and cancellation propagate normally. Aborted and stale steps have no
+successful completion to populate. A resumed prefill produces fresh metadata.
+There is no retained result store, expiry sweep, cancellation list or
+destructive retrieval. Live state scales with scheduled prefills and in-flight
+batches. The connector neither transfers KV blocks nor delays their release.
 
-Current upgrade evidence is in [UPGRADE-v0.34.0.md](validation/UPGRADE-v0.34.0.md).
-Model Runner V1 was removed upstream; its imports, hooks and packed metadata
-adapter have been removed from this package. Unset `VLLM_USE_V2_MODEL_RUNNER`;
-upstream rejects values other than the redundant `1`. This package does not
-register custom logits processors, so the removed V1 logits-processor API needs
-no replacement here. Historical 0.30.0 CPU eager/compiled and eager MTP evidence is in
-[V2-v0.30.0.md](validation/V2-v0.30.0.md). The [release report](validation/UPGRADE-v0.30.0.md)
-records V1/precision coverage and earlier failures. Preserve the failed image
-comparisons; do not infer numerical parity or retrieval quality from passing
-transport tests. GPU execution, graph replay, async scheduling, and real
-preemption/cancellation still need hardware/runtime validation.
+This ordering is version-specific. The
+[upgrade report](validation/UPGRADE-v0.35.0.md) records the source audit,
+supported topology boundaries, CPU runs, failed comparisons and accelerator
+gaps. Preserve the [previous report](validation/UPGRADE-v0.34.0.md) when
+upgrading. The native proposal has a different transport.
 
 The [research references](README.md#research-background) motivate the readout.
 This package is serving infrastructure, not a new embedding algorithm or a

@@ -1,0 +1,200 @@
+[
+  {
+    "case": 0,
+    "reference_backend": "transformers",
+    "hidden_size": 1024,
+    "position": 27,
+    "last_token_id": 328,
+    "max_abs_error": 0.21875,
+    "mean_abs_error": 0.042203158140182495,
+    "cosine": 0.999905526638031,
+    "relative_l2_error": 0.01376122236251831,
+    "seconds": 0.10176046099513769,
+    "completion": {
+      "finish_reason": "length",
+      "index": 0,
+      "logprobs": null,
+      "message": {
+        "content": "A",
+        "refusal": null,
+        "role": "assistant",
+        "annotations": null,
+        "audio": null,
+        "function_call": null,
+        "tool_calls": null,
+        "reasoning": null
+      },
+      "stop_reason": null,
+      "token_ids": [
+        32
+      ],
+      "routed_experts": null,
+      "weight_versions": null
+    }
+  },
+  {
+    "case": 1,
+    "reference_backend": "transformers",
+    "hidden_size": 1024,
+    "position": 27,
+    "last_token_id": 328,
+    "max_abs_error": 0.328125,
+    "mean_abs_error": 0.0484447181224823,
+    "cosine": 0.9998814463615417,
+    "relative_l2_error": 0.01546148955821991,
+    "seconds": 0.07634353399043903,
+    "completion": {
+      "finish_reason": "length",
+      "index": 0,
+      "logprobs": null,
+      "message": {
+        "content": "A",
+        "refusal": null,
+        "role": "assistant",
+        "annotations": null,
+        "audio": null,
+        "function_call": null,
+        "tool_calls": null,
+        "reasoning": null
+      },
+      "stop_reason": null,
+      "token_ids": [
+        32
+      ],
+      "routed_experts": null,
+      "weight_versions": null
+    }
+  },
+  {
+    "case": 2,
+    "reference_backend": "transformers",
+    "hidden_size": 1024,
+    "position": 104,
+    "last_token_id": 328,
+    "max_abs_error": 2.1875,
+    "mean_abs_error": 0.12992137670516968,
+    "cosine": 0.9988507032394409,
+    "relative_l2_error": 0.04805799573659897,
+    "seconds": 0.12968128599459305,
+    "completion": {
+      "finish_reason": "length",
+      "index": 0,
+      "logprobs": null,
+      "message": {
+        "content": "A",
+        "refusal": null,
+        "role": "assistant",
+        "annotations": null,
+        "audio": null,
+        "function_call": null,
+        "tool_calls": null,
+        "reasoning": null
+      },
+      "stop_reason": null,
+      "token_ids": [
+        32
+      ],
+      "routed_experts": null,
+      "weight_versions": null
+    }
+  },
+  {
+    "case": 0,
+    "reference_backend": "transformers",
+    "hidden_size": 1024,
+    "position": 27,
+    "last_token_id": 328,
+    "max_abs_error": 0.21875,
+    "mean_abs_error": 0.042203158140182495,
+    "cosine": 0.999905526638031,
+    "relative_l2_error": 0.01376122236251831,
+    "seconds": 0.07998165099706966,
+    "completion": {
+      "finish_reason": "length",
+      "index": 0,
+      "logprobs": null,
+      "message": {
+        "content": "A",
+        "refusal": null,
+        "role": "assistant",
+        "annotations": null,
+        "audio": null,
+        "function_call": null,
+        "tool_calls": null,
+        "reasoning": null
+      },
+      "stop_reason": null,
+      "token_ids": [
+        32
+      ],
+      "routed_experts": null,
+      "weight_versions": null
+    }
+  },
+  {
+    "case": 1,
+    "reference_backend": "transformers",
+    "hidden_size": 1024,
+    "position": 27,
+    "last_token_id": 328,
+    "max_abs_error": 0.328125,
+    "mean_abs_error": 0.0484447181224823,
+    "cosine": 0.9998814463615417,
+    "relative_l2_error": 0.01546148955821991,
+    "seconds": 0.2165582969901152,
+    "completion": {
+      "finish_reason": "length",
+      "index": 0,
+      "logprobs": null,
+      "message": {
+        "content": "A",
+        "refusal": null,
+        "role": "assistant",
+        "annotations": null,
+        "audio": null,
+        "function_call": null,
+        "tool_calls": null,
+        "reasoning": null
+      },
+      "stop_reason": null,
+      "token_ids": [
+        32
+      ],
+      "routed_experts": null,
+      "weight_versions": null
+    }
+  },
+  {
+    "case": 2,
+    "reference_backend": "transformers",
+    "hidden_size": 1024,
+    "position": 104,
+    "last_token_id": 328,
+    "max_abs_error": 2.1875,
+    "mean_abs_error": 0.12992137670516968,
+    "cosine": 0.9988507032394409,
+    "relative_l2_error": 0.04805799573659897,
+    "seconds": 0.21468972000002395,
+    "completion": {
+      "finish_reason": "length",
+      "index": 0,
+      "logprobs": null,
+      "message": {
+        "content": "A",
+        "refusal": null,
+        "role": "assistant",
+        "annotations": null,
+        "audio": null,
+        "function_call": null,
+        "tool_calls": null,
+        "reasoning": null
+      },
+      "stop_reason": null,
+      "token_ids": [
+        32
+      ],
+      "routed_experts": null,
+      "weight_versions": null
+    }
+  }
+]

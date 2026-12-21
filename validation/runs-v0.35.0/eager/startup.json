@@ -1,0 +1,68 @@
+{
+  "1x1-eager-baseline-server": [
+    "Effective settings: dtype=torch.bfloat16, tensor_parallel_size=1, data_parallel_size=1, enforce_eager=True, enable_prefix_caching=True, enable_chunked_prefill=True, 'mode': <CompilationMode.NONE: 0>, 'backend': 'inductor'",
+    "(APIServer pid=2661496) WARNING 12-21 13:02:05 [utils.py:761] [shutdown] Process manager: force killing remaining processes count=1",
+    "$HOME/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear to be 1 leaked semaphore objects to clean up at shutdown",
+    "$HOME/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear to be 2 leaked shared_memory objects to clean up at shutdown"
+  ],
+  "1x1-eager-plugin-server": [
+    "Effective settings: dtype=torch.bfloat16, tensor_parallel_size=1, data_parallel_size=1, enforce_eager=True, enable_prefix_caching=True, enable_chunked_prefill=True, 'mode': <CompilationMode.NONE: 0>, 'backend': 'inductor'",
+    "(APIServer pid=2662756) INFO 12-21 13:02:40 [compat.py:153] Last hidden state ready: replicas=1 first=0 tp=1 async_scheduling=False",
+    "(APIServer pid=2662756) WARNING 12-21 13:02:56 [utils.py:761] [shutdown] Process manager: force killing remaining processes count=1",
+    "$HOME/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear to be 1 leaked semaphore objects to clean up at shutdown",
+    "$HOME/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear to be 2 leaked shared_memory objects to clean up at shutdown"
+  ],
+  "1x2-eager-baseline-server": [
+    "(MainProcess pid=2670743) INFO 12-21 13:04:46 [utils.py:262] Started 2 API server processes",
+    "Effective settings: dtype=torch.bfloat16, tensor_parallel_size=1, data_parallel_size=1, enforce_eager=True, enable_prefix_caching=True, enable_chunked_prefill=True, 'mode': <CompilationMode.NONE: 0>, 'backend': 'inductor'",
+    "(MainProcess pid=2670743) WARNING 12-21 13:05:12 [utils.py:761] [shutdown] Process manager: force killing remaining processes count=2",
+    "(MainProcess pid=2670743) WARNING 12-21 13:05:12 [utils.py:761] [shutdown] Process manager: force killing remaining processes count=2",
+    "(MainProcess pid=2670743) WARNING 12-21 13:05:12 [utils.py:761] [shutdown] Process manager: force killing remaining processes count=1",
+    "$HOME/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear to be 2 leaked semaphore objects to clean up at shutdown",
+    "$HOME/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear to be 4 leaked shared_memory objects to clean up at shutdown"
+  ],
+  "1x2-eager-plugin-server": [
+    "(MainProcess pid=2672257) INFO 12-21 13:05:32 [utils.py:262] Started 2 API server processes",
+    "Effective settings: dtype=torch.bfloat16, tensor_parallel_size=1, data_parallel_size=1, enforce_eager=True, enable_prefix_caching=True, enable_chunked_prefill=True, 'mode': <CompilationMode.NONE: 0>, 'backend': 'inductor'",
+    "(ApiServer_0 pid=2672735) INFO 12-21 13:05:51 [compat.py:153] Last hidden state ready: replicas=2 first=0 tp=1 async_scheduling=False",
+    "(ApiServer_1 pid=2672736) INFO 12-21 13:05:51 [compat.py:153] Last hidden state ready: replicas=2 first=0 tp=1 async_scheduling=False",
+    "(MainProcess pid=2672257) WARNING 12-21 13:06:10 [utils.py:761] [shutdown] Process manager: force killing remaining processes count=2",
+    "(MainProcess pid=2672257) WARNING 12-21 13:06:10 [utils.py:761] [shutdown] Process manager: force killing remaining processes count=2",
+    "(MainProcess pid=2672257) WARNING 12-21 13:06:10 [utils.py:761] [shutdown] Process manager: force killing remaining processes count=1",
+    "$HOME/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear to be 2 leaked semaphore objects to clean up at shutdown",
+    "$HOME/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear to be 4 leaked shared_memory objects to clean up at shutdown"
+  ],
+  "2x1-eager-baseline-server": [
+    "Effective settings: dtype=torch.bfloat16, tensor_parallel_size=2, data_parallel_size=1, enforce_eager=True, enable_prefix_caching=True, enable_chunked_prefill=True, 'mode': <CompilationMode.NONE: 0>, 'backend': 'inductor'",
+    "(APIServer pid=2664564) WARNING 12-21 13:03:38 [utils.py:761] [shutdown] Process manager: force killing remaining processes count=1",
+    "$HOME/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear to be 2 leaked semaphore objects to clean up at shutdown",
+    "$HOME/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear to be 4 leaked shared_memory objects to clean up at shutdown"
+  ],
+  "2x1-eager-plugin-server": [
+    "Effective settings: dtype=torch.bfloat16, tensor_parallel_size=2, data_parallel_size=1, enforce_eager=True, enable_prefix_caching=True, enable_chunked_prefill=True, 'mode': <CompilationMode.NONE: 0>, 'backend': 'inductor'",
+    "(APIServer pid=2666086) INFO 12-21 13:04:16 [compat.py:153] Last hidden state ready: replicas=1 first=0 tp=2 async_scheduling=False",
+    "(APIServer pid=2666086) WARNING 12-21 13:04:34 [utils.py:761] [shutdown] Process manager: force killing remaining processes count=1",
+    "$HOME/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear to be 2 leaked semaphore objects to clean up at shutdown",
+    "$HOME/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear to be 4 leaked shared_memory objects to clean up at shutdown"
+  ],
+  "2x2-eager-baseline-server": [
+    "(MainProcess pid=2674086) INFO 12-21 13:06:23 [utils.py:262] Started 2 API server processes",
+    "Effective settings: dtype=torch.bfloat16, tensor_parallel_size=2, data_parallel_size=1, enforce_eager=True, enable_prefix_caching=True, enable_chunked_prefill=True, 'mode': <CompilationMode.NONE: 0>, 'backend': 'inductor'",
+    "(MainProcess pid=2674086) WARNING 12-21 13:06:51 [utils.py:761] [shutdown] Process manager: force killing remaining processes count=2",
+    "(MainProcess pid=2674086) WARNING 12-21 13:06:51 [utils.py:761] [shutdown] Process manager: force killing remaining processes count=2",
+    "(MainProcess pid=2674086) WARNING 12-21 13:06:51 [utils.py:761] [shutdown] Process manager: force killing remaining processes count=1",
+    "$HOME/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear to be 4 leaked semaphore objects to clean up at shutdown",
+    "$HOME/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear to be 8 leaked shared_memory objects to clean up at shutdown"
+  ],
+  "2x2-eager-plugin-server": [
+    "(MainProcess pid=2675581) INFO 12-21 13:07:11 [utils.py:262] Started 2 API server processes",
+    "Effective settings: dtype=torch.bfloat16, tensor_parallel_size=2, data_parallel_size=1, enforce_eager=True, enable_prefix_caching=True, enable_chunked_prefill=True, 'mode': <CompilationMode.NONE: 0>, 'backend': 'inductor'",
+    "(ApiServer_0 pid=2676112) INFO 12-21 13:07:29 [compat.py:153] Last hidden state ready: replicas=2 first=0 tp=2 async_scheduling=False",
+    "(ApiServer_1 pid=2676113) INFO 12-21 13:07:29 [compat.py:153] Last hidden state ready: replicas=2 first=0 tp=2 async_scheduling=False",
+    "(MainProcess pid=2675581) WARNING 12-21 13:07:47 [utils.py:761] [shutdown] Process manager: force killing remaining processes count=2",
+    "(MainProcess pid=2675581) WARNING 12-21 13:07:47 [utils.py:761] [shutdown] Process manager: force killing remaining processes count=2",
+    "(MainProcess pid=2675581) WARNING 12-21 13:07:47 [utils.py:761] [shutdown] Process manager: force killing remaining processes count=1",
+    "$HOME/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear to be 4 leaked semaphore objects to clean up at shutdown",
+    "$HOME/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear to be 8 leaked shared_memory objects to clean up at shutdown"
+  ]
+}

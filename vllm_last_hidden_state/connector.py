@@ -1,23 +1,22 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
-"""One-row extraction with request-scoped, in-memory CPU results."""
+"""Return each replica's captures with its normal sampling output."""
 
 from dataclasses import dataclass
-from time import monotonic
 from typing import Any
 
-import torch
-from vllm.config import CompilationMode
 from vllm.distributed.kv_transfer.kv_connector.v1.base import (
     KVConnectorBase_V1,
     KVConnectorMetadata,
+    KVConnectorWorkerMetadata,
     SupportsHMA,
 )
+from vllm.v1.outputs import KVConnectorOutput
+from vllm.v1.request import Request, RequestStatus
 
-from . import FLAG, HANDLE
-
-TTL_SECONDS = 120.0
-MAX_RESULTS = 1024
+from . import FLAG, HANDLE, RESULT
+from .capture import Capture, Prompt
+from .compat import validate_runtime
 
 
 @dataclass
@@ -25,44 +24,35 @@ class VectorMetadata(KVConnectorMetadata):
     pass
 
 
+@dataclass
+class StepResults(KVConnectorWorkerMetadata):
+    replica: int
+    captures: dict[str, Capture]
+    duplicate: bool = False
+
+    def aggregate(self, other: KVConnectorWorkerMetadata) -> "StepResults":
+        # Only TP rank zero may contribute any rows, even for disjoint requests.
+        self.duplicate = True
+        return self
+
+
+@dataclass(slots=True)
+class Completion:
+    prompt: Prompt
+    payload: dict[str, Any]
+
+
 class LastHiddenStateConnector(KVConnectorBase_V1, SupportsHMA):
     def __init__(self, vllm_config, role, kv_cache_config):
         super().__init__(vllm_config, role, kv_cache_config)
-        parallel = vllm_config.parallel_config
-        if parallel.distributed_executor_backend != "mp":
-            raise ValueError(
-                "Last hidden state requires the local multiprocessing executor"
-            )
-        if vllm_config.device_config.device_type not in ("cpu", "cuda"):
-            raise ValueError("Last hidden state supports CPU or CUDA workers")
-        if any(
-            size != 1
-            for size in (
-                parallel.tensor_parallel_size,
-                parallel.pipeline_parallel_size,
-                parallel.data_parallel_size,
-                parallel.decode_context_parallel_size,
-                parallel.prefill_context_parallel_size,
-            )
-        ):
-            raise ValueError("Last hidden state requires a single local worker")
-        speculative = vllm_config.speculative_config
-        if speculative is not None and speculative.method != "mtp":
-            raise ValueError("Last hidden state supports MTP speculative decoding only")
-        if vllm_config.compilation_config.mode not in (
-            CompilationMode.NONE,
-            CompilationMode.DYNAMO_TRACE_ONCE,
-            CompilationMode.VLLM_COMPILE,
-        ):
-            raise ValueError("Unsupported compilation mode for last hidden state")
-        if vllm_config.lora_config is not None:
-            raise ValueError("Last hidden state does not support LoRA")
+        validate_runtime(vllm_config)
         self.hidden_size = vllm_config.model_config.get_hidden_size()
-        self.results: dict[str, tuple[float, dict[str, Any]]] = {}
-        self.cancelled: dict[str, float] = {}
+        self.replica = vllm_config.parallel_config.data_parallel_index
+        self.captures: dict[str, Capture] | None = None
+        self._completions: dict[str, Completion] = {}
 
     @property
-    def requires_kv_delivery(self):
+    def requires_kv_delivery(self) -> bool:
         return False
 
     def start_load_kv(self, *args, **kwargs):
@@ -83,76 +73,54 @@ class LastHiddenStateConnector(KVConnectorBase_V1, SupportsHMA):
     def update_state_after_alloc(self, request, blocks, num_external_tokens):
         pass
 
-    def build_connector_meta(self, scheduler_output):
+    def build_connector_meta(self, scheduler_output) -> VectorMetadata:
         return VectorMetadata()
 
-    def request_finished(self, request, block_ids):
-        params = request.kv_transfer_params or {}
-        if not params.get(FLAG) or not params.get(HANDLE):
-            return False, None
-        return False, {HANDLE: params[HANDLE]}
+    def build_connector_worker_meta(self) -> StepResults | None:
+        captures, self.captures = self.captures, None
+        return StepResults(self.replica, captures) if captures else None
 
-    def request_finished_all_groups(self, request, block_ids):
+    def request_finished(self, request: Request, block_ids):
+        params = request.kv_transfer_params
+        if not params or params.get(FLAG) is not True or not params.get(HANDLE):
+            return False, None
+        if request.status not in (
+            RequestStatus.FINISHED_STOPPED,
+            RequestStatus.FINISHED_LENGTH_CAPPED,
+            RequestStatus.FINISHED_REPETITION,
+        ):
+            return False, None
+
+        # In 0.35 the scheduler builds EngineCoreOutput first, then invokes
+        # update_connector_output in the same call before serialization. M-RoPE
+        # can shallow-copy the outer dict, so retain only the nested payload.
+        prompt = Prompt(params[HANDLE], request.num_prompt_tokens - 1)
+        completion = Completion(prompt, {})
+        self._completions[request.request_id] = completion
+        return False, {HANDLE: prompt.handle, RESULT: completion.payload}
+
+    def request_finished_all_groups(self, request: Request, block_ids):
         return self.request_finished(request, block_ids)
 
-    @torch.inference_mode()
-    def capture_rows(self, rows, output):
-        """Copy final prompt rows using metadata from the same target forward."""
-        self._expire()
-        hidden_states = output[0] if isinstance(output, tuple) else output
-        for request, computed_tokens, span_start, span_end in rows:
-            sampling = request.sampling_params
-            params = (sampling.extra_args or {}).get("kv_transfer_params") or {}
-            handle = params.get(HANDLE)
-            if not params.get(FLAG) or not handle or handle in self.cancelled:
-                continue
-            try:
-                if sampling.max_tokens != 1 or not request.prompt_token_ids:
-                    raise ValueError("Expected one-token generation with prompt IDs")
-                position = len(request.prompt_token_ids) - 1
-                relative = position - computed_tokens
-                if not 0 <= span_start <= span_end <= hidden_states.shape[0]:
-                    raise ValueError("Invalid packed query span")
-                if relative < 0 or span_start + relative >= span_end:
-                    continue
-                row = hidden_states[span_start + relative]
-                if row.device.type not in ("cpu", "cuda") or row.shape != (
-                    self.hidden_size,
-                ):
-                    raise ValueError("Unexpected final hidden-state shape or device")
-                vector = row.detach().to(device="cpu", dtype=torch.float32, copy=True)
-                if not vector.isfinite().all():
-                    raise ValueError("Non-finite hidden-state vector")
-                result = {
-                    "vector": vector.tolist(),
-                    "position": position,
-                    "token_id": request.prompt_token_ids[position],
-                }
-            except Exception as exc:
-                result = {"error": str(exc)}
-            if len(self.results) >= MAX_RESULTS:
-                self.results.pop(next(iter(self.results)))
-            self.results[handle] = (monotonic(), result)
-
-    def _expire(self):
-        cutoff = monotonic() - TTL_SECONDS
-        self.results = {
-            key: value for key, value in self.results.items() if value[0] > cutoff
-        }
-        self.cancelled = {
-            key: timestamp
-            for key, timestamp in self.cancelled.items()
-            if timestamp > cutoff
-        }
-
-    def take(self, handle):
-        self._expire()
-        result = self.results.pop(handle, None)
-        return result[1] if result else None
-
-    def discard(self, handle):
-        self._expire()
-        self.results.pop(handle, None)
-        if len(self.cancelled) >= MAX_RESULTS:
-            self.cancelled.pop(next(iter(self.cancelled)))
-        self.cancelled[handle] = monotonic()
+    def update_connector_output(self, connector_output: KVConnectorOutput) -> None:
+        if not self._completions:
+            return
+        step = connector_output.kv_connector_worker_meta
+        for req_id, completion in self._completions.items():
+            payload = completion.payload
+            if not isinstance(step, StepResults):
+                payload["error"] = "Missing capture metadata"
+            elif step.duplicate:
+                payload["error"] = "Multiple tensor ranks returned captures"
+            elif step.replica != self.replica:
+                payload["error"] = "Capture came from the wrong replica"
+            elif (capture := step.captures.get(req_id)) is None:
+                payload["error"] = "Missing final prompt capture"
+            elif capture.prompt != completion.prompt:
+                payload["error"] = "Capture identity or prompt position mismatch"
+            elif capture.error:
+                payload["error"] = capture.error
+            else:
+                payload["data"] = capture.data
+        # Aborted and stale steps have no completion. Never cache their rows.
+        self._completions.clear()

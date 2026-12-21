@@ -26,18 +26,17 @@ retrieval quality still depends on the model, prompt, and downstream processing.
 
 ## Quick start
 
-Use Python 3.12+ with **vLLM 0.34.0 installed for your hardware**. The extension
-keeps your existing vLLM/PyTorch installation intact.
+Use Python 3.12+ with **vLLM 0.35.0 installed for your hardware**. The extension
+keeps your existing vLLM/PyTorch installation intact. From this checkout run
 
 ```sh
-python -m pip install "vllm-last-hidden-state @ https://github.com/numindai/vLLM-Last-Hidden-State/archive/refs/heads/main.zip"
+uv pip install .
 unset VLLM_USE_V2_MODEL_RUNNER
 vllm-last-hidden-state Qwen/Qwen3.5-9B
 ```
 
-For reproducibility, replace `refs/heads/main` with a tested full commit SHA.
-Wheel downloads will also be available through [GitHub releases](https://github.com/numindai/vLLM-Last-Hidden-State/releases)
-as releases are published. See the [maintenance guide](MAINTENANCE.md) for source
+For a remote installation, use a matching wheel from [GitHub releases](https://github.com/numindai/vLLM-Last-Hidden-State/releases)
+when published. See the [maintenance guide](MAINTENANCE.md) for source
 checkouts, development, and release publishing.
 
 With the [OpenAI Python client](https://github.com/openai/openai-python) installed:
@@ -70,6 +69,24 @@ Leave out `return_last_hidden_state` for ordinary generation, with your usual
 output length and streaming settings. This flag is an extension to vLLM's
 OpenAI-compatible API, not a standard OpenAI API parameter.
 
+### Scaling across GPUs
+
+Choose one command. Tensor parallelism (TP) splits a model across devices.
+Data parallelism (DP) serves independent replicas with vLLM's normal load
+balancer. Each replica needs one device per TP rank.
+
+```sh
+vllm-last-hidden-state Qwen/Qwen3.5-9B
+vllm-last-hidden-state Qwen/Qwen3.5-9B --tensor-parallel-size 2
+vllm-last-hidden-state Qwen/Qwen3.5-9B --data-parallel-size 2
+vllm-last-hidden-state Qwen/Qwen3.5-9B --tensor-parallel-size 2 --data-parallel-size 2
+```
+
+The same request works on every replica. TP rank zero copies the complete
+normalized row once. The vector travels with its completion, including when
+several Python API processes share the engines. No client-side routing or
+follow-up call is needed.
+
 ### Using `vllm serve` directly
 
 You can use the standard `vllm serve` command instead of the
@@ -77,22 +94,28 @@ You can use the standard `vllm serve` command instead of the
 environment as vLLM**, then supply its activation settings explicitly:
 
 ```sh
-VLLM_PLUGINS=last_hidden_state \
-VLLM_USE_RUST_FRONTEND=0 \
-vllm serve Qwen/Qwen3.5-9B \
-    --distributed-executor-backend mp \
-    --worker-extension-cls vllm_last_hidden_state.worker.LastHiddenStateWorker \
-    --kv-transfer-config '{"kv_connector":"LastHiddenStateConnector","kv_connector_module_path":"vllm_last_hidden_state.connector","kv_role":"kv_producer"}' \
-    --host 127.0.0.1 \
-    --port 8000
+serve_hidden_state() {
+    VLLM_PLUGINS=last_hidden_state VLLM_USE_RUST_FRONTEND=0 \
+    vllm serve Qwen/Qwen3.5-9B \
+        --distributed-executor-backend mp \
+        --worker-extension-cls vllm_last_hidden_state.worker.LastHiddenStateWorker \
+        --kv-transfer-config '{"kv_connector":"LastHiddenStateConnector","kv_connector_module_path":"vllm_last_hidden_state.connector","kv_role":"kv_producer"}' \
+        --host 127.0.0.1 --port 8000 "$@"
+}
+
+# Choose one deployment
+serve_hidden_state
+serve_hidden_state --tensor-parallel-size 2
+serve_hidden_state --data-parallel-size 2
+serve_hidden_state --tensor-parallel-size 2 --data-parallel-size 2
 ```
 
 | Setting | Purpose |
 | --- | --- |
 | `VLLM_PLUGINS=last_hidden_state` | Enables the installed endpoint plugin that handles the extraction flag and adds the vector to the chat response. |
 | `VLLM_USE_RUST_FRONTEND=0` | Selects the Python frontend required by this package. |
-| `--distributed-executor-backend mp` | Selects the local multiprocess executor required for worker RPCs. Keep parallelism at one worker. |
-| `--worker-extension-cls …LastHiddenStateWorker` | Adds worker initialization, vector retrieval, and cleanup methods. |
+| `--distributed-executor-backend mp` | Selects the multiprocessing executor for each replica. |
+| `--worker-extension-cls …LastHiddenStateWorker` | Validates each worker and enables capture on the owning rank. |
 | `--kv-transfer-config …` | Registers the package's connector by module/class and sets its required `kv_producer` role. Include all three JSON fields exactly as shown. |
 | `--host`, `--port` | Optional ordinary vLLM server settings; the example serves the client above on localhost port 8000. |
 
@@ -134,14 +157,14 @@ Choose and evaluate your prompting and normalization strategy for your task.
 
 | Setting | Current scope |
 | --- | --- |
-| vLLM version | **0.34.0**; local build suffixes such as `+cpu` are accepted |
+| vLLM version | **0.35.0**; local build suffixes such as `+cpu` are accepted |
 | Models | Native Qwen3.5 architecture |
 | API | Python `/v1/chat/completions`; extraction requires `n=1`, `stream=False`, and one output token |
-| Execution | One local `mp` worker; CPU or CUDA adapters for the remaining runner (formerly V2) |
-| Scheduling | Prefix caching and chunked prefill tested on CPU with 0.34.0 |
+| Execution | Fixed `mp` groups on CPU or CUDA, including TP, DP and TP × DP |
+| Scheduling | Prefix caching and chunked prefill tested on CPU. GPU graphs and async execution await validation. |
 | Speculation | MTP target-state capture; other speculative methods unsupported |
 | Precision | Model dtype/quantization follow the installed vLLM backend |
-| Exclusions | LoRA, distributed parallelism, other KV connectors, and the Rust frontend |
+| Exclusions | Pipeline/context parallelism, Ray, elastic or fault-tolerant groups, custom schedulers, LoRA, other KV connectors and the Rust frontend |
 
 The launcher activates the extension and Python frontend and supplies
 `--distributed-executor-backend mp` automatically. It leaves runner selection,
@@ -149,32 +172,36 @@ model precision, scheduling, and compilation to upstream vLLM and your settings.
 Conflicting executor/worker/connector settings are rejected. See
 [advanced configuration](MAINTENANCE.md#launcher-and-advanced-configuration).
 
-vLLM 0.34.0 uses the remaining model runner (formerly V2) on CPU and CUDA.
-The package captures its target execution output before sampling or MTP drafting.
-x86 CPU execution requires Triton CPU. To enable MTP:
+Upstream internal balancing and multiple Python API processes are supported.
+A CPU test also exercised two hybrid groups on one host. With hybrid routing,
+an optional `X-data-parallel-rank` is relative to the frontend's local group.
+vLLM rejects explicit external DP for dense models. For an external balancer
+in front of dense servers, launch independent instances. Fixed external MoE
+groups and multi-node `mp` use the same path where upstream supports them,
+but have no live validation here. Install the same plugin and vLLM build on
+every host and activate the worker and connector on headless ranks.
+
+To enable target-model capture with MTP, use
 
 ```sh
 vllm-last-hidden-state Qwen/Qwen3.5-0.8B \
     --speculative-config '{"method":"mtp","num_speculative_tokens":1}'
 ```
 
-Qwen3.5-0.8B BF16 CPU eager, compiled and eager-MTP runs pass long-prompt
-text/image, mixed-traffic, streaming and measured prefix-cache checks on 0.34.0.
-Ordinary output matches plugin-disabled baselines, and MTP target-state checks
-pass with measured drafting and acceptance.
+### Validation limits
 
-**Validation limits:** See the [0.34.0 upgrade report](validation/UPGRADE-v0.34.0.md)
-for the exact checks and remaining gaps. Short-image vectors still exceed the
-strict Transformers comparison tolerance in all three tested CPU modes.
-GPU execution, CUDA graph replay, and
-async scheduling are not runtime-validated for this package. The synchronous
-vector copy and retrieval RPC have a cost; correctness checks are not performance
-benchmarks. The [0.33.0 report](validation/UPGRADE-v0.33.0.md),
-[0.32.0 report](validation/UPGRADE-v0.32.0.md),
-[0.31.0 report](validation/UPGRADE-v0.31.0.md),
-[earlier V2 results](validation/V2-v0.30.0.md), and
-[v0.30.0 report](validation/UPGRADE-v0.30.0.md) retain historical coverage and
-failed image comparisons; they do not certify newer releases.
+The [0.35.0 report](validation/UPGRADE-v0.35.0.md) covers real Qwen3.5-0.8B
+BF16 CPU processes with TP/DP of 1/1, 2/1, 1/2 and 2/2. Long text and image
+checks passed, including measured cache hits and plugin-disabled generation
+controls. Single-worker compilation and eager MTP also passed the long suite.
+
+**Short images can exceed the Transformers tolerance.** The short PNG failed
+at TP=1 and passed at TP=2 in the non-speculative eager CPU runs.
+The 2×2 MTP run also missed cosine. Test your own model and
+prompt before depending on numerical parity. CUDA, graph replay, async scheduling
+and multi-node execution have no live evidence here. The selected row incurs a
+synchronous copy and response serialization cost. See the
+[0.34.0 report](validation/UPGRADE-v0.34.0.md) for previous results and failures.
 
 ## Research background
 

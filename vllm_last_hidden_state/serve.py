@@ -20,8 +20,8 @@ CONNECTOR_CONFIG = {
 }
 
 
-def prepare_arguments(arguments):
-    # Upstream 0.34.0 expands YAML only for the two-token spelling.
+def prepare_arguments(arguments: list[str]) -> list[str]:
+    # Upstream 0.35.0 expands YAML only for the two-token spelling.
     arguments = [
         part
         for arg in arguments
@@ -62,7 +62,7 @@ def prepare_arguments(arguments):
     return arguments
 
 
-def enable_plugins():
+def enable_plugins() -> None:
     existing = os.environ.get("VLLM_PLUGINS")
     names = (
         default_plugin_names()
@@ -79,7 +79,7 @@ def enable_plugins():
     os.environ["VLLM_USE_RUST_FRONTEND"] = "0"
 
 
-def main():
+def main() -> None:
     try:
         require_supported_vllm()
         enable_plugins()

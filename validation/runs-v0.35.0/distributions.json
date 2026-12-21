@@ -1,0 +1,48 @@
+{
+  "vllm_last_hidden_state-0.35.0-py3-none-any.whl": {
+    "bytes": 21875,
+    "sha256": "82ebdba4ca90bc5c454d1458ba208f2a422a980dfdf7c4ce505d5d05653f92e7",
+    "contents": [
+      "vllm_last_hidden_state/__init__.py",
+      "vllm_last_hidden_state/capture.py",
+      "vllm_last_hidden_state/compat.py",
+      "vllm_last_hidden_state/connector.py",
+      "vllm_last_hidden_state/endpoint.py",
+      "vllm_last_hidden_state/serve.py",
+      "vllm_last_hidden_state/worker.py",
+      "vllm_last_hidden_state-0.35.0.dist-info/licenses/LICENSE",
+      "vllm_last_hidden_state-0.35.0.dist-info/METADATA",
+      "vllm_last_hidden_state-0.35.0.dist-info/WHEEL",
+      "vllm_last_hidden_state-0.35.0.dist-info/entry_points.txt",
+      "vllm_last_hidden_state-0.35.0.dist-info/top_level.txt",
+      "vllm_last_hidden_state-0.35.0.dist-info/RECORD"
+    ]
+  },
+  "vllm_last_hidden_state-0.35.0.tar.gz": {
+    "bytes": 24056,
+    "sha256": "389598a714f84af547840932aaca67d8fcccb6d0a9fbe52301245721a9c389e2",
+    "contents": [
+      "LICENSE",
+      "MANIFEST.in",
+      "PKG-INFO",
+      "README.md",
+      "pyproject.toml",
+      "setup.cfg",
+      "vllm_last_hidden_state",
+      "vllm_last_hidden_state/__init__.py",
+      "vllm_last_hidden_state/capture.py",
+      "vllm_last_hidden_state/compat.py",
+      "vllm_last_hidden_state/connector.py",
+      "vllm_last_hidden_state/endpoint.py",
+      "vllm_last_hidden_state/serve.py",
+      "vllm_last_hidden_state/worker.py",
+      "vllm_last_hidden_state.egg-info",
+      "vllm_last_hidden_state.egg-info/PKG-INFO",
+      "vllm_last_hidden_state.egg-info/SOURCES.txt",
+      "vllm_last_hidden_state.egg-info/dependency_links.txt",
+      "vllm_last_hidden_state.egg-info/entry_points.txt",
+      "vllm_last_hidden_state.egg-info/requires.txt",
+      "vllm_last_hidden_state.egg-info/top_level.txt"
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "before": {
+    "running": 0.0,
+    "waiting": 0.0,
+    "aborted": 0.0,
+    "preemptions": 0.0
+  },
+  "after": {
+    "running": 0.0,
+    "waiting": 0.0,
+    "aborted": 0.0,
+    "preemptions": 2.0
+  },
+  "cancelled": true,
+  "comparisons": [
+    {
+      "tokens": 2656,
+      "cosine": 0.9998407959938049,
+      "relative_l2": 0.017854996025562286
+    },
+    {
+      "tokens": 2656,
+      "cosine": 0.9998590350151062,
+      "relative_l2": 0.016799088567495346
+    },
+    {
+      "tokens": 2656,
+      "cosine": 0.9998593330383301,
+      "relative_l2": 0.01678222231566906
+    },
+    {
+      "tokens": 2656,
+      "cosine": 1.000000238418579,
+      "relative_l2": 0.0
+    }
+  ]
+}

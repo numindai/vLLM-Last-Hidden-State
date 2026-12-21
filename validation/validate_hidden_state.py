@@ -14,13 +14,6 @@ import pybase64 as base64
 import torch
 from openai import OpenAI
 from PIL import Image
-from transformers import (
-    AutoModelForCausalLM,
-    AutoModelForImageTextToText,
-    AutoProcessor,
-    AutoTokenizer,
-    CompressedTensorsConfig,
-)
 
 
 def cases(long_prompts=False):
@@ -66,6 +59,14 @@ def cases(long_prompts=False):
 
 
 def reference(args):
+    from transformers import (
+        AutoModelForCausalLM,
+        AutoModelForImageTextToText,
+        AutoProcessor,
+        AutoTokenizer,
+        CompressedTensorsConfig,
+    )
+
     torch.set_num_threads(args.threads)
     processor_class = AutoTokenizer if args.text_only else AutoProcessor
     model_class = (
@@ -137,7 +138,9 @@ def check_http(args):
     messages_to_test = cases(args.long_prompts)
     if args.text_only:
         messages_to_test = messages_to_test[:2]
-    client = OpenAI(base_url=args.url + "/v1", api_key="unused", timeout=180)
+    client = OpenAI(
+        base_url=args.url + "/v1", api_key="unused", timeout=180, max_retries=0
+    )
     reports = []
 
     def prefix_cache_hits():
@@ -226,8 +229,6 @@ def check_http(args):
             "completion": response["choices"][0],
         }
         print(json.dumps(report), flush=True)
-        assert cosine >= args.min_cosine
-        assert relative_error <= args.max_relative_error
         reports.append(report)
 
     for index, messages in enumerate(messages_to_test):
@@ -243,11 +244,18 @@ def check_http(args):
     normal, seconds = request(messages_to_test[0], extract=False, max_tokens=3)
     assert normal["usage"]["completion_tokens"] == 3
     compare_normal(len(messages_to_test), normal, seconds)
-    for override in [{"max_tokens": 2}, {"n": 2}, {"stream": True}]:
+    for override in [
+        {"max_tokens": 2},
+        {"max_completion_tokens": 2},
+        {"n": 2},
+        {"stream": True},
+        {"kv_transfer_params": {"return_last_hidden_state": "true"}},
+    ]:
         body = {
             "model": args.model,
             "messages": messages_to_test[0],
             "max_tokens": 1,
+            "chat_template_kwargs": {"enable_thinking": False},
             "kv_transfer_params": {"return_last_hidden_state": True},
             **override,
         }
@@ -276,6 +284,13 @@ def check_http(args):
             report["prefix_cache_hit_tokens_during_suite"] = cache_hits
         print(f"Prefix-cache hit tokens during validation: {cache_hits}")
     Path(args.report).write_text(json.dumps(reports, indent=2))
+    failures = [
+        r["case"]
+        for r in reports
+        if r["cosine"] < args.min_cosine
+        or r["relative_l2_error"] > args.max_relative_error
+    ]
+    assert not failures, f"Numerical thresholds failed for cases {failures}"
     print(
         "HTTP, token alignment, numerical parity, concurrency, and restrictions passed"
     )

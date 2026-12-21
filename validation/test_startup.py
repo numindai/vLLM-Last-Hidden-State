@@ -19,18 +19,18 @@ def isolate_runner_selection(monkeypatch):
     monkeypatch.delenv("VLLM_USE_V2_MODEL_RUNNER", raising=False)
 
 
-@pytest.mark.parametrize("version", ["0.34.0", "0.34.0+cpu", "0.34.0+cu130"])
+@pytest.mark.parametrize("version", ["0.35.0", "0.35.0+cpu", "0.35.0+cu130"])
 def test_supported_release_with_hardware_suffix(monkeypatch, version):
     monkeypatch.setattr(compat.metadata, "version", lambda _: version)
     assert compat.require_supported_vllm() == version
 
 
 @pytest.mark.parametrize(
-    "version", ["0.33.0", "0.35.0", "0.34.0rc1", "0.34.0.dev1", "0.34.0.post1", "dev"]
+    "version", ["0.34.0", "0.36.0", "0.35.0rc1", "0.35.0.dev1", "0.35.0.post1", "dev"]
 )
 def test_other_releases_fail_with_actionable_message(monkeypatch, version):
     monkeypatch.setattr(compat.metadata, "version", lambda _: version)
-    with pytest.raises(RuntimeError, match="requires 0.34.0"):
+    with pytest.raises(RuntimeError, match="requires 0.35.0"):
         compat.require_supported_vllm()
 
 
@@ -38,7 +38,7 @@ def test_missing_vllm_does_not_require_importing_it(monkeypatch):
     monkeypatch.setattr(
         compat.metadata, "version", Mock(side_effect=PackageNotFoundError)
     )
-    with pytest.raises(RuntimeError, match="Install vLLM 0.34.0 for your hardware"):
+    with pytest.raises(RuntimeError, match="Install vLLM 0.35.0 for your hardware"):
         compat.require_supported_vllm()
 
 
@@ -248,7 +248,7 @@ def test_yaml_connector_conflict(tmp_path):
 def test_main_executes_same_python_with_forwarded_arguments(monkeypatch, runner):
     if runner is not None:
         monkeypatch.setenv("VLLM_USE_V2_MODEL_RUNNER", runner)
-    monkeypatch.setattr(compat.metadata, "version", lambda _: "0.34.0+cpu")
+    monkeypatch.setattr(compat.metadata, "version", lambda _: "0.35.0+cpu")
     monkeypatch.setenv("VLLM_PLUGINS", "other")
     monkeypatch.delenv("VLLM_USE_RUST_FRONTEND", raising=False)
     monkeypatch.setattr(
@@ -295,3 +295,23 @@ def test_upstream_accepts_only_current_runner(monkeypatch, value):
     if value is not None:
         monkeypatch.setenv("VLLM_USE_V2_MODEL_RUNNER", value)
     Platform.validate_environ(hard_fail=False)
+
+
+@pytest.mark.parametrize("mode", ["eager", "compiled", "async", "mtp", "mtp-async"])
+def test_gpu_matrix_uses_upstream_parallel_and_scheduling_flags(mode):
+    from run_matrix import server_args
+
+    args = SimpleNamespace(model="example/model", port=18539, device="cuda")
+    for plugin in (False, True):
+        argv = server_args(args, (2, 2), mode, plugin)
+        forwarded = argv[argv.index(args.model) :]
+        if plugin:
+            forwarded = serve.prepare_arguments(forwarded)
+        settings = compat.parse_serve_settings(forwarded)
+        assert settings.tensor_parallel_size == settings.data_parallel_size == 2
+        assert settings.api_server_count == 2
+        assert settings.async_scheduling == mode.endswith("async")
+        assert settings.enforce_eager == (mode in ("mtp", "eager"))
+        assert settings.cudagraph_metrics != settings.enforce_eager
+        assert bool(settings.speculative_config) == mode.startswith("mtp")
+        assert (settings.kv_transfer_config is not None) == plugin

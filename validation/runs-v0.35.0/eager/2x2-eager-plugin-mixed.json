@@ -1,0 +1,177 @@
+{
+  "targeted": [
+    {
+      "rank": 0,
+      "success_delta": 6.0,
+      "comparisons": [
+        {
+          "cosine": 0.9999046921730042,
+          "relative_l2": 0.013968991115689278,
+          "prompt_tokens": 28,
+          "hidden_size": 1024
+        },
+        {
+          "cosine": 0.9999109506607056,
+          "relative_l2": 0.013387138955295086,
+          "prompt_tokens": 28,
+          "hidden_size": 1024
+        },
+        {
+          "cosine": 0.9992914795875549,
+          "relative_l2": 0.03770587593317032,
+          "prompt_tokens": 105,
+          "hidden_size": 1024
+        },
+        {
+          "cosine": 0.9998921155929565,
+          "relative_l2": 0.014803540892899036,
+          "prompt_tokens": 1628,
+          "hidden_size": 1024
+        },
+        {
+          "cosine": 0.9999033212661743,
+          "relative_l2": 0.013924326747655869,
+          "prompt_tokens": 1628,
+          "hidden_size": 1024
+        },
+        {
+          "cosine": 0.9996476173400879,
+          "relative_l2": 0.02656138874590397,
+          "prompt_tokens": 1705,
+          "hidden_size": 1024
+        }
+      ]
+    },
+    {
+      "rank": 1,
+      "success_delta": 6.0,
+      "comparisons": [
+        {
+          "cosine": 0.9999046921730042,
+          "relative_l2": 0.013968991115689278,
+          "prompt_tokens": 28,
+          "hidden_size": 1024
+        },
+        {
+          "cosine": 0.9999109506607056,
+          "relative_l2": 0.013387138955295086,
+          "prompt_tokens": 28,
+          "hidden_size": 1024
+        },
+        {
+          "cosine": 0.9992914795875549,
+          "relative_l2": 0.03770587593317032,
+          "prompt_tokens": 105,
+          "hidden_size": 1024
+        },
+        {
+          "cosine": 0.9998921155929565,
+          "relative_l2": 0.014803540892899036,
+          "prompt_tokens": 1628,
+          "hidden_size": 1024
+        },
+        {
+          "cosine": 0.9999033212661743,
+          "relative_l2": 0.013924326747655869,
+          "prompt_tokens": 1628,
+          "hidden_size": 1024
+        },
+        {
+          "cosine": 0.9996476173400879,
+          "relative_l2": 0.02656138874590397,
+          "prompt_tokens": 1705,
+          "hidden_size": 1024
+        }
+      ]
+    }
+  ],
+  "balanced_successes": [
+    9.0,
+    9.0
+  ],
+  "model": "/tmp/vllm035-model",
+  "metrics_delta": {
+    "spec_decode_num_drafts_total": 0,
+    "spec_decode_num_draft_tokens_total": 0,
+    "spec_decode_num_accepted_tokens_total": 0,
+    "prefix_cache_hits_total": 12800.0
+  },
+  "repeated": [
+    {
+      "cosine": 1.000000238418579,
+      "relative_l2": 0.0,
+      "prompt_tokens": 28,
+      "hidden_size": 1024
+    },
+    {
+      "cosine": 0.9999999403953552,
+      "relative_l2": 0.0,
+      "prompt_tokens": 28,
+      "hidden_size": 1024
+    },
+    {
+      "cosine": 1.000000238418579,
+      "relative_l2": 0.0,
+      "prompt_tokens": 105,
+      "hidden_size": 1024
+    },
+    {
+      "cosine": 1.0000003576278687,
+      "relative_l2": 0.0,
+      "prompt_tokens": 1628,
+      "hidden_size": 1024
+    },
+    {
+      "cosine": 1.0000001192092896,
+      "relative_l2": 0.0,
+      "prompt_tokens": 1628,
+      "hidden_size": 1024
+    },
+    {
+      "cosine": 1.0000001192092896,
+      "relative_l2": 0.0,
+      "prompt_tokens": 1705,
+      "hidden_size": 1024
+    }
+  ],
+  "control": [
+    {
+      "cosine": 0.9999046921730042,
+      "relative_l2": 0.013968991115689278,
+      "prompt_tokens": 28,
+      "hidden_size": 1024
+    },
+    {
+      "cosine": 0.9999109506607056,
+      "relative_l2": 0.013387138955295086,
+      "prompt_tokens": 28,
+      "hidden_size": 1024
+    },
+    {
+      "cosine": 0.9992914795875549,
+      "relative_l2": 0.03770587593317032,
+      "prompt_tokens": 105,
+      "hidden_size": 1024
+    },
+    {
+      "cosine": 0.9998921155929565,
+      "relative_l2": 0.014803540892899036,
+      "prompt_tokens": 1628,
+      "hidden_size": 1024
+    },
+    {
+      "cosine": 0.9999033212661743,
+      "relative_l2": 0.013924326747655869,
+      "prompt_tokens": 1628,
+      "hidden_size": 1024
+    },
+    {
+      "cosine": 0.9996476173400879,
+      "relative_l2": 0.02656138874590397,
+      "prompt_tokens": 1705,
+      "hidden_size": 1024
+    }
+  ],
+  "streaming": true,
+  "mixed_traffic": true
+}

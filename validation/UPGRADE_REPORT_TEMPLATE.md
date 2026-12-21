@@ -21,7 +21,10 @@ preserve relevant failed-run output. See the [runbook](../MAINTENANCE.md).
 | Integration | Target symbols/source locations inspected | Findings and package changes |
 | --- | --- | --- |
 | Endpoint loading, Python frontend, route delegation | TODO | TODO |
-| Request metadata, connector lifecycle, response handle | TODO | TODO |
+| Request metadata, connector lifecycle, inline completion payload | TODO | TODO |
+| TP layout, ownership, output aggregation and duplicate handling | TODO | TODO |
+| DP routing, local and global engine indices, all-reply initialization | TODO | TODO |
+| Completion ordering, M-RoPE copies and engine codec | TODO | TODO |
 | Worker initialization and RPC ordering | TODO | TODO |
 | CPU/GPU capture boundary, output normalization (remaining runner, formerly V2) | TODO | TODO |
 | V2 fresh execution state, batch order, preemption/resume metadata | TODO | TODO |
@@ -54,6 +57,10 @@ or include the necessary excerpts; temporary absolute paths alone are insufficie
 | Invalid opt-in requests and token-limit precedence | untested | TODO |
 | Cancellation/failure cleanup and subsequent requests | untested | TODO |
 | Real preemption/recomputation and mixed traffic | untested | TODO |
+| Multiprocess TP×DP 1×1, 2×1, 1×2, 2×2 compared to independent and unsharded references | untested | TODO |
+| Nonzero rank targeting, balanced traffic, multiple frontends, repeated activation | untested | TODO |
+| External and hybrid routing, multi-node groups | untested | TODO |
+| Wheel/sdist metadata, content, clean installs and entry points | untested | TODO |
 | GPU eager | untested | TODO |
 | GPU compilation and actual CUDA graph replay | untested | TODO |
 | GPU async scheduling with caching/chunking | untested | TODO |

@@ -7,33 +7,35 @@ and [supported configurations](README.md#supported-configurations).
 Version and activation conflicts are checked at startup; model/runtime
 restrictions are checked in the connector and compatibility module.
 
-Current upgrade: [vLLM 0.34.0 source audit and CPU validation](validation/UPGRADE-v0.34.0.md).
-Historical runtime evidence: [vLLM 0.33.0](validation/UPGRADE-v0.33.0.md),
+Current upgrade: [vLLM 0.35.0 source audit and CPU validation](validation/UPGRADE-v0.35.0.md).
+Previous reports include [vLLM 0.34.0](validation/UPGRADE-v0.34.0.md),
+[vLLM 0.33.0](validation/UPGRADE-v0.33.0.md),
 [vLLM 0.32.0](validation/UPGRADE-v0.32.0.md),
 [vLLM 0.31.0](validation/UPGRADE-v0.31.0.md),
 [vLLM 0.30.0](validation/UPGRADE-v0.30.0.md) and
-[V2 CPU runtime tests](validation/V2-v0.30.0.md); these do not certify 0.34.0.
+[V2 CPU runtime tests](validation/V2-v0.30.0.md); these do not certify 0.35.0.
 Native integration is proposed
 in [vLLM PR #57185](https://github.com/vllm-project/vllm/pull/57185); package
 validation does not certify that separate implementation.
 
 ## Development
 
-Use Python 3.12+ and a hardware-appropriate vLLM 0.34.0 installation. The package
-version and supported vLLM release are both `0.34.0`; hardware suffixes such as
+Use Python 3.12+ and a hardware-appropriate vLLM 0.35.0 installation. The package
+version and supported vLLM release are both `0.35.0`; hardware suffixes such as
 `+cpu` are accepted, while development/prerelease/post releases are rejected.
 Installing this extension does not install or replace vLLM or PyTorch.
 
 From a source checkout:
 
 ```sh
-python -m pip install -e '.[dev]'
+uv pip install -e '.[dev]' build twine
+uv pip check
 python -m pytest
 ruff check .
 ruff format --check .
 ```
 
-For a non-editable local install, use `python -m pip install .`. Pytest collects
+For a non-editable local install, use `uv pip install .`. Pytest collects
 only `validation/`; Ruff excludes the upstream submodule. To inspect or validate
 against the pinned upstream source, initialize it separately:
 
@@ -41,15 +43,17 @@ against the pinned upstream source, initialize it separately:
 git submodule update --init --recursive
 ```
 
-The `vllm/` submodule is pinned to v0.34.0 (`62d4bc3c7e33b1b6c906e233e6af2d3506c482ca`).
+The `vllm/` submodule is pinned to v0.35.0 (`4cc0dd4cb95e7cbe783e2532778520cfda95b914`).
 It does not select the vLLM installed in your environment. Source archive and
 wheel installations need no submodule; `git+https` installs may fetch it, so a
 release wheel or GitHub archive is preferable for users.
 
-`compat.py` owns version checks, upstream parsing, and runner-specific capture.
-`connector.py` selects/stores vectors and returns completion handles; `worker.py`
-provides retrieval/cleanup RPCs. `endpoint.py` augments the ordinary chat handler.
-Read the [implementation contract](EMBEDDINGS.md) before changing these boundaries.
+`compat.py` isolates upstream parsing, topology checks, startup fan-out and
+the single runner adapter. `worker.py` exposes one idempotent initialization
+method. `capture.py` selects and owns packed rows. `connector.py` delivers each
+step's captures to the scheduling replica. `endpoint.py` delegates HTTP serving
+and validates the inline result. Read the [implementation contract](EMBEDDINGS.md)
+before changing these boundaries.
 
 ## Launcher and advanced configuration
 
@@ -62,7 +66,7 @@ forwarded to upstream, with activation arguments added when omitted.
   worker extension/connector. It validates effective YAML, dotted JSON, aliases,
   and CLI precedence using upstream's parser. Conflicting settings fail rather
   than being silently overwritten.
-- Model Runner V1 is removed in 0.34.0. Unset `VLLM_USE_V2_MODEL_RUNNER`;
+- Model Runner V1 was removed in 0.34.0. Unset `VLLM_USE_V2_MODEL_RUNNER`;
   upstream rejects `0` and every value except the redundant `1`. The launcher
   neither sets nor validates it, preserving upstream diagnostics. Remove old
   settings from shells, container environments, YAML launch scripts, and services.
@@ -88,11 +92,9 @@ Additional connector options are preserved:
 }
 ```
 
-MTP is the only accepted speculative method. Capture must remain on the target
-model before drafting. Eager CPU V2 with Triton CPU and one draft token passed
-real MTP checks; earlier CPU configurations without Triton CPU failed upstream
-sampling kernels. These are different runtime configurations, not contradictory
-results. Compiled/GPU MTP remain unvalidated in the V2 report.
+MTP is the only accepted speculative method. It requires the target row before
+drafting and a working upstream sampler. Use Triton CPU for the x86 CPU build.
+For TP and DP examples with both launch methods see the [README](README.md#scaling-across-gpus).
 
 ## Start an upgrade
 
@@ -123,7 +125,7 @@ durable report; raw vectors and full environment dumps need not enter the packag
 
 Keep the extension package version in `pyproject.toml`,
 `compat.SUPPORTED_VLLM_VERSION`, and the README compatibility summary equal to the
-supported vLLM release (for example, all are `0.34.0`). Bump them together for an
+supported vLLM release (for example, all are `0.35.0`). Bump them together for an
 upgrade, alongside the source audit and a new report. Hardware local suffixes are
 accepted for the installed vLLM, but prereleases/dev/post releases are not. Changing
 the submodule alone does not certify compatibility. Never change installation
@@ -155,7 +157,9 @@ these contracts.
 | `pyproject.toml`, `vllm_last_hidden_state/serve.py` | `vllm.endpoint_plugins`, `load_endpoint_plugins`, `VLLM_PLUGINS`, `VLLM_USE_RUST_FRONTEND` | Installed entry point is explicitly enabled in the Python frontend; original CLI still accepts activation arguments. |
 | `endpoint.py` | `init_app_state`, `init_state`, `openai_serving_chat`, `create_chat_completion` | Plugin initialization runs after chat state exists; the existing route resolves the delegated handler and serializes its response. |
 | Request metadata | `kv_transfer_params`, `to_sampling_params`, `extra_args` | Request flag and server-generated handle reach scheduler requests and worker sampling metadata without loss or shared mutation. |
-| Result transport | `request_finished`, `request_finished_all_groups`, `EngineCoreOutput`, `collective_rpc` | Completion carries the handle back; RPC reaches the capturing worker and returns one result per worker. |
+| Result transport | `post_forward`, `build_connector_worker_meta`, `KVOutputAggregator.aggregate`, `request_finished_all_groups`, `Scheduler.update_from_output`, `update_connector_output`, `EngineCoreOutput` | Each sampled step must deliver a connector output. Exactly one contributor supplies full rows. Completion precedes connector update in the same scheduler call, and nested payload identity survives M-RoPE copying until serialization. |
+| DP load balancing | `get_core_engine_for_request`, `call_utility_async`, `call_utility_all_async`, `core_engines`, `local_engines_only`, `data_parallel_index` | Preserve upstream routing and abort affinity. Validate every managed replica at startup. Never use a first-reply-only call for destructive reads. |
+| TP ownership | `MultiprocExecutor.collective_rpc`, `unique_reply_rank`, `get_tensor_model_parallel_rank`, `Qwen3NextModel.forward` | Recheck rank order, TP reduction, any sequence gathering, and the final normalized row's shape before selecting rank zero. |
 | `connector.py` registration | `KVConnectorBase_V1`, `SupportsHMA`, `KVConnectorFactory`, `kv_connector_module_path`, `get_transfer_results`, `register_finished_partial_tail` | Constructor/abstract methods and hybrid-cache lifecycle still fit a metadata-only connector with no external tokens, transfer completions, or delayed block release. |
 | `worker.py` initialization | `worker_extension_cls`, `get_model`, `get_kv_transfer_group` | Extension methods do not conflict with worker methods; initialization reaches the actual runner after model warmup. |
 | `compat.py`: V2 capture | `gpu/model_runner.py:execute_model/sample_tokens`, `cpu/model_runner.py`, `ExecuteModelState`, `InputBatch` | CPU V2 inherits GPU V2 execution. Capture fresh target state after the real execute call, before sampling/drafting, with batch-ordered computed offsets/query spans; do not use request-state slot indices as batch indices. |
@@ -180,107 +184,81 @@ less maintenance. The current CPU/GPU execute wrapper is a deliberate, disclosed
 adaptation. A moved/renamed runner requires tracing
 the execution boundary; accepting another class in a type check is insufficient.
 
-## Semantics that are easy to break
+## Distributed invariants
 
-- Row selection is `span_start + (prompt_length - 1 - computed_tokens)` in
-  actual batch order. A valid span that does not contain that position is an
-  earlier prefill chunk or a later decode step, not an extraction failure.
-- A completed result survives later chunks. Recomputing the final prompt after
-  preemption replaces it; skipping every handle already in the result store
-  would preserve stale data.
-- Graph replay bypasses inner Python hooks. On GPU, copy the selected row into
-  owned CPU memory while both tensor and metadata still describe this batch.
-  The current synchronous copy is intentional. Making it nonblocking requires
-  explicit completion/lifetime handling, not just changing a `.to()` argument.
-- Recheck worker execution/RPC ordering when async machinery changes. Neither
-  copying in a later callback nor reading mutable metadata after sampling is
-  assumed safe. Concurrent requests must never exchange vectors.
-- Preserve the handle lifecycle: server-generated per request, returned by the
-  connector, consumed once by RPC, discarded on failure/cancellation. Bounded
-  result/cancellation stores and lazy expiry prevent unbounded abandoned state.
-- Ordinary requests delegate to the original handler, keep normal generation
-  and streaming, and copy no hidden-state row. Opted-in failures must be visible
-  errors rather than successful responses missing a vector.
-- The existing `extract_hidden_states` speculative path was previously rejected
-  because it affected ordinary sampler behavior and allocated sequence-sized
-  state. Re-evaluate those costs and final normalization if upstream replaces it.
+- Each frontend validates every worker it manages after model load. Check both
+  full and local engine lists, including nonzero starting indices. Repeated
+  activation must leave each owner with one adapter. Standard fixed `mp`
+  engine groups may span hosts where vLLM permits it. Install matching code
+  everywhere. Do not mix external routing with internal rank assumptions.
+- Only TP rank zero copies rows. No rank calls a plugin collective during
+  inference. Compare the internal request ID, generated UUID, final position
+  and replica within one returned step. Reject missing or duplicate owners.
+- Track only pending opt-ins. Remove finished and preempted IDs before
+  registering new or resumed requests. Recompute the packed offset for each
+  chunk. Copy the full row before the next forward can overwrite the buffer.
+- Worker metadata is drained by sampling. Discard aborted and superseded rows.
+  A successful completion and its connector update must share a scheduler
+  invocation. Check this on both schedulers and test the actual wire codec.
+  Changing callback order or enabling connector polling requires a new audit.
 
 ## Validation sequence
 
-### Fast checks
+Run the development checks above, then build and check both distributions
+from the repository root in an environment containing the build tools.
 
-Use the README's unit-test and lint commands first. These tests exercise row
-selection, ownership, chunk/cache offsets, recomputation, and cancellation using
-small fixtures. They bypass real connector construction and model execution;
-passing them does not establish startup, protocol transport, or GPU support.
-Run `ruff check .` and `ruff format --check .`. Pytest collection and lint
-settings belong to this package, not the upstream submodule.
+```sh
+python -m build
+python -m twine check --strict dist/*0.35.0*
+git diff --check
+git status --short --branch
+git -C vllm status --short --branch
+```
 
-### Model and HTTP checks
+Check archive manifests, install both artifacts separately into clean
+environments, and verify both entry points. Check the version guard without
+vLLM installed. Repeat pytest against the installed package on a matching build.
 
-Use the [historical validation commands](validation/HISTORY.md#validation) and
-[recorded comparisons](validation/HISTORY.md#recorded-results) as the starting configurations.
-For each model, preserve the checkpoint, tokenizer/processor revision, dtype,
-template options, and input token IDs between reference and server. Pin model
-revisions using the target vLLM CLI or a resolved local snapshot; the current
-validation helper has no `--revision` argument, but accepts a snapshot as `--model`.
-Use the same model identifier for the served model and HTTP helper.
+### Automated CPU and GPU matrix
 
-1. Generate a fresh Transformers `reference` for the target environment. For
-   drawais INT4, use `--text-only --dequantize` for reference generation and
-   `--text-only` for HTTP. Detect `compressed-tensors` from model configuration;
-   the repository name is not a reason to force the `awq` loader.
-2. Start ordinary `.venv/bin/vllm serve` with `VLLM_PLUGINS=""` and the Python
-   frontend (`VLLM_USE_RUST_FRONTEND=0`). Record `baseline` responses. Restart
-   using `vllm-last-hidden-state` with the same runtime settings and pass that baseline to
-   `http`. This isolates the extension's effect on ordinary output.
-3. Run both eager and compiled configurations for original BF16 text/image and
-   INT4 text. Check logs for actual compilation/backend and quantized kernels;
-   accepting CLI flags does not prove they were active. The historical notes describe
-   CPU compilation environment variables that can silently disable compilation.
-4. Run long prompts with caching and chunking enabled. Start with a cold cache
-   and set the batch token budget below the actual prompt length. The recorded
-   CPU setup used a 4096-token model limit and 1280-token batch budget. Verify
-   lengths again after tokenizer changes. Repeat with
-   `--require-prefix-cache-hit`; the helper checks an increase in real cache-hit
-   counters. Keep the server otherwise idle so unrelated traffic cannot satisfy
-   that assertion.
-5. Check sequential and concurrent distinct prompts, finite vector size, exact
-   token alignment, first generated token, usage, normal one/three-token output,
-   streaming, and invalid opted-in requests. The HTTP helper exercises these.
-   Its `--baseline` comparison checks choices, usage, and prompt token IDs.
-6. After changing protocol or cleanup handling, additionally exercise
-   `max_completion_tokens=1` and its precedence, client cancellation, failed
-   capture/RPC, and subsequent successful requests. After changing scheduling,
-   exercise real preemption/recomputation and mixed ordinary/extraction traffic.
-   These are not all covered by the existing automated HTTP helper.
+Use the pinned local Qwen3.5-0.8B snapshot and fresh output directories.
+The [current report](validation/UPGRADE-v0.35.0.md) gives the download command,
+CPU dependencies and environment. Run one harness at a time per port and GPU
+set. The default CUDA command needs four visible devices.
 
-The helper writes its report only after the complete suite passes. Capture stdout
-and stderr as well as the exit status: failed runs print per-case metrics before
-the assertion, and absence of the final JSON report must not erase that failure.
-Use fresh report paths so a stale successful report cannot stand in for a failure.
+```sh
+python validation/run_matrix.py --model /tmp/vllm035-model --out runs-cuda
+python validation/run_matrix.py --model /tmp/vllm035-model --out runs-cuda-two \
+  --topologies 1x1 2x1 1x2 --modes eager compiled async mtp mtp-async
+python validation/run_matrix.py --device cpu --model /tmp/vllm035-model \
+  --out runs-cpu --modes eager compiled mtp
+```
 
-### GPU and async scheduling
+Each run creates an eager 1×1 control first. The harness launches isolated
+baseline and plugin servers sequentially, with one Python frontend per DP
+replica. It saves commands, logs, independent Transformers references,
+unsharded snapshots, comparisons and client exit codes. A nonzero result
+requires inspecting individual records, including failed comparisons.
+On CUDA, compiled modes check for positive FULL runtime dispatch counts,
+and plugin startup logs must confirm effective async scheduling for the
+requested mode. Inspect the captured logs for actual compiler/kernel choices.
+A configured graph size or graph capture alone does not demonstrate replay.
 
-Use a CUDA installation and the intended GPU command in the historical notes. Confirm the
-effective runner, compilation/graph mode, and async scheduling in startup/runtime
-logs. Recheck the runner-selection flag in the target checkout rather than
-assuming `VLLM_USE_V2_MODEL_RUNNER=0` still selects the supported implementation.
+`validate_hidden_state.py` compares exact IDs, next token, usage, vector shape,
+finiteness, cosine ≥ 0.999 and relative L2 ≤ 0.05. It checks ordinary requests
+against plugin-disabled responses and exercises invalid requests. Long prompts
+must exceed the prefill budget and yield measured cache hits. Keep both text
+and image cases, including assistant prefill. For compressed checkpoints, also
+record the upstream quantization kernel and use an explicitly labeled reference.
 
-Run eager first, then compilation with real graph capture/replay and async
-scheduling, including caching/chunking, repeated requests that reuse buffers,
-mixed ordinary/extraction traffic, cancellation, and preemption. Compare against
-appropriate same-checkpoint references and ordinary baselines. Record graph modes
-and evidence of replay; a compiled prefill alone is not evidence of replay.
-If scheduling/capture integration changed, compare async on/off with other
-settings held constant. The synchronous per-vector CPU copy is an expected cost;
-do not claim zero overhead from correctness tests.
-
-Without a GPU, complete CPU and source-level checks and mark **GPU execution,
-CUDA graphs, and async scheduling untested** in the report and compatibility
-summary. This checkout disables async scheduling on CPU; recheck that policy
-on upgrades. A fixture calling the GPU wrapper with CPU tensors is not runtime
-validation of those paths.
+`validate_mtp.py` runs concurrent extraction, ordinary decoding and streaming,
+compares each rank with the unsharded control, and checks per-engine success
+deltas for targeted and balanced traffic. MTP runs require measured drafting
+and acceptance. For real preemption and disconnects use `validate_pressure.py`
+against a dedicated server with request logging and a constrained KV budget.
+Adapt the block count to the backend and require positive preemptions, an
+identified abort, successful ID reuse, matching isolated reruns and idle queues.
+Use only synthetic traffic with request logging.
 
 ## Diagnose comparison failures
 
@@ -351,9 +329,9 @@ branch and tag. If the tag already exists locally, inspect its target first;
 do not recreate a correct tag or overwrite a published release.
 
 ```sh
-git tag -s v0.34.0 -m 'vLLM Last Hidden State 0.34.0'
+git tag -s v0.35.0 -m 'vLLM Last Hidden State 0.35.0'
 git push origin main
-git push origin v0.34.0
+git push origin v0.35.0
 ```
 
 Pushing the tag triggers the release workflow. These commands do not overwrite
@@ -364,9 +342,9 @@ accident. Preserve historical validation records.
 ### Optional PyPI publishing
 
 PyPI gives users the shortest installation command:
-`python -m pip install vllm-last-hidden-state==0.34.0`. This becomes available
+`python -m pip install vllm-last-hidden-state==0.35.0`. This becomes available
 only after a successful PyPI publication; pushing `main` alone does not publish
-to PyPI. Install hardware-appropriate vLLM 0.34.0 first.
+to PyPI. Install hardware-appropriate vLLM 0.35.0 first.
 
 The workflow's PyPI job is disabled unless the repository Actions variable
 `PYPI_PUBLISH` is exactly `true`. Before enabling it:

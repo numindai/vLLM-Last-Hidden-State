@@ -4,3 +4,4 @@
 
 FLAG = "return_last_hidden_state"
 HANDLE = "_last_hidden_state_handle"
+RESULT = "_last_hidden_state_result"

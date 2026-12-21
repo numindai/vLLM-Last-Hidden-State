@@ -1,89 +1,93 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
-"""Augment the existing chat handler through endpoint-plugin initialization."""
+"""Validate opt-in chat requests and unwrap their inline completion metadata."""
 
-import asyncio
-import logging
+import math
+import struct
 from http import HTTPStatus
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
-from . import FLAG, HANDLE
-from .compat import require_supported_vllm
+from . import FLAG, HANDLE, RESULT
+from .compat import initialize_workers, require_supported_vllm
 
-logger = logging.getLogger(__name__)
+if TYPE_CHECKING:
+    from vllm.entrypoints.openai.chat_completion.protocol import ChatCompletionRequest
+    from vllm.entrypoints.openai.chat_completion.serving import OpenAIServingChat
+
+
+def decode_vector(params: dict | None, handle: str, hidden_size: int) -> list[float]:
+    if not params or params.get(HANDLE) != handle:
+        raise ValueError("Missing or mismatched extraction handle")
+    payload = params.get(RESULT)
+    if not isinstance(payload, dict) or not payload:
+        raise ValueError("Missing final prompt capture")
+    if "error" in payload:
+        raise ValueError(payload["error"])
+    data = payload.get("data")
+    if not isinstance(data, bytes) or len(data) != 4 * hidden_size:
+        raise ValueError("Invalid hidden-state payload")
+    vector = list(struct.unpack(f"<{hidden_size}f", data))
+    if not all(map(math.isfinite, vector)):
+        raise ValueError("Non-finite hidden-state vector")
+    return vector
 
 
 class ChatWithLastHiddenState:
-    def __init__(self, original, engine_client):
+    def __init__(self, original: "OpenAIServingChat", hidden_size: int):
         self.original = original
-        self.engine = engine_client
+        self.hidden_size = hidden_size
 
     def __getattr__(self, name):
         return getattr(self.original, name)
 
-    async def create_chat_completion(self, request, raw_request=None):
-        from vllm.entrypoints.openai.chat_completion.protocol import (
-            ChatCompletionResponse,
-        )
-
+    async def create_chat_completion(
+        self, request: "ChatCompletionRequest", raw_request=None
+    ):
         params = request.kv_transfer_params or {}
-        if not params.get(FLAG):
+        if params.get(FLAG, False) is False:
             return await self.original.create_chat_completion(request, raw_request)
+        if params[FLAG] is not True:
+            return self.original.create_error_response(f"{FLAG} must be a boolean")
         limit = (
             request.max_completion_tokens
             if request.max_completion_tokens is not None
             else request.max_tokens
         )
-        if params.get(FLAG) is not True:
-            return self.original.create_error_response(f"{FLAG} must be true")
-        if request.stream or (request.n or 1) != 1 or limit != 1:
+        if (
+            request.stream
+            or request.n not in (None, 1)
+            or limit != 1
+            or request.use_beam_search
+        ):
             return self.original.create_error_response(
-                "Hidden-state extraction requires stream=false, n=1, and "
-                "max_tokens=1 (or max_completion_tokens=1)"
+                "Hidden-state extraction requires stream=false, n=1, no beam search, "
+                "and max_tokens=1 (or max_completion_tokens=1)"
             )
+
+        from vllm.entrypoints.openai.chat_completion.protocol import (
+            ChatCompletionResponse,
+        )
+
         handle = uuid4().hex
         request = request.model_copy(
             update={"kv_transfer_params": {**params, HANDLE: handle}}
         )
-        consumed = False
-        try:
-            response = await self.original.create_chat_completion(request, raw_request)
-            if not isinstance(response, ChatCompletionResponse):
-                return response
-            if (response.kv_transfer_params or {}).get(HANDLE) != handle:
-                raise RuntimeError("Completion did not contain the extraction handle")
-            async with asyncio.timeout(30):
-                results = await self.engine.collective_rpc(
-                    "last_hidden_state_take", args=(handle,)
-                )
-            if len(results) != 1 or results[0] is None:
-                raise RuntimeError("Worker did not capture the requested hidden state")
-            result = results[0]
-            consumed = True
-            if "error" in result:
-                raise RuntimeError(result["error"])
-            response.kv_transfer_params = {"last_hidden_state": result["vector"]}
+        response = await self.original.create_chat_completion(request, raw_request)
+        if not isinstance(response, ChatCompletionResponse):
             return response
-        except (RuntimeError, TimeoutError) as exc:
-            logger.exception("Hidden-state extraction failed")
+        try:
+            vector = decode_vector(
+                response.kv_transfer_params, handle, self.hidden_size
+            )
+        except ValueError as exc:
             return self.original.create_error_response(
                 f"Hidden-state extraction failed: {exc}",
                 err_type="InternalServerError",
                 status_code=HTTPStatus.INTERNAL_SERVER_ERROR,
             )
-        finally:
-            if not consumed:
-                try:
-                    await asyncio.wait_for(
-                        asyncio.shield(
-                            self.engine.collective_rpc(
-                                "last_hidden_state_discard", args=(handle,)
-                            )
-                        ),
-                        timeout=5,
-                    )
-                except (Exception, asyncio.CancelledError):
-                    logger.warning("Could not discard hidden state %s", handle)
+        response.kv_transfer_params = {"last_hidden_state": vector}
+        return response
 
 
 class LastHiddenStatePlugin:
@@ -99,7 +103,7 @@ class LastHiddenStatePlugin:
             raise ValueError("Last hidden state requires a chat generation server")
         if isinstance(state.openai_serving_chat, ChatWithLastHiddenState):
             return
-        await engine_client.collective_rpc("last_hidden_state_initialize")
+        size = await initialize_workers(engine_client)
         state.openai_serving_chat = ChatWithLastHiddenState(
-            state.openai_serving_chat, engine_client
+            state.openai_serving_chat, size
         )

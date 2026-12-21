@@ -45,6 +45,19 @@ reports and put current-status links before superseded guidance.
   opted-in request metadata across chunks; remove it on finish/preemption and
   re-register resumed requests. Dummy/no-forward steps must not capture stale state.
 
+## Distributed contract
+
+- For 0.35.0 use the fixed `mp` TP group in each DP replica. Verify complete
+  post-normalization rows before selecting TP rank zero. Preserve upstream
+  load balancing and validate every managed rank at startup.
+- Keep results on the normal connector output path. Never retrieve a vector
+  through a fan-out utility that discards non-primary replies. Audit the
+  scheduler callback order, M-RoPE copies and serialization on each upgrade.
+- Test multiple API processes, all four 1×1 through 2×2 topologies, targeted
+  nonzero replicas, cancellation and recomputation. Keep CPU multiprocess,
+  synthetic fixtures and physical GPU evidence separate. Run the automated
+  matrix in a fresh directory, preserving failed comparisons.
+
 ## Completing an upgrade
 
 Trace the integration contracts in the maintenance guide against the target

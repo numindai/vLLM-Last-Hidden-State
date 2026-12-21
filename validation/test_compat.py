@@ -40,7 +40,7 @@ def test_unknown_runner_is_rejected_before_installing_hook(upstream_types):
     outer = SimpleNamespace(model=model_type(), register_forward_hook=Mock())
     worker = SimpleNamespace(get_model=lambda: outer, model_runner=object())
     with pytest.raises(ValueError, match="supported CPU or GPU model runner"):
-        install_capture(worker, object())
+        install_capture(worker, object(), 0)
     outer.register_forward_hook.assert_not_called()
 
 
@@ -58,9 +58,9 @@ def test_v2_capture_is_installed_once_without_model_forward_hook(
     if multimodal:
         outer = SimpleNamespace(language_model=outer, register_forward_hook=Mock())
     worker = SimpleNamespace(get_model=lambda: outer, model_runner=runner)
-    install_capture(worker, object())
+    install_capture(worker, object(), 0)
     wrapper = runner.execute_model
-    install_capture(worker, object())
+    install_capture(worker, object(), 0)
     assert runner.execute_model is wrapper
     outer.register_forward_hook.assert_not_called()
 
@@ -69,7 +69,7 @@ def test_unknown_model_is_rejected(upstream_types):
     _, cpu_type, _ = upstream_types
     worker = SimpleNamespace(get_model=lambda: object(), model_runner=cpu_type())
     with pytest.raises(ValueError, match="Only Qwen3.5"):
-        install_capture(worker, object())
+        install_capture(worker, object(), 0)
 
 
 @pytest.mark.parametrize("device", ["cpu", "gpu"])
@@ -102,8 +102,8 @@ def test_mtp_draft_forward_does_not_trigger_target_capture(upstream_types, devic
 
     runner.execute_model = execute
     worker = SimpleNamespace(get_model=lambda: target, model_runner=runner)
-    connector = SimpleNamespace(capture_rows=Mock())
-    install_capture(worker, connector)
+    connector = SimpleNamespace(hidden_size=3, replica=1)
+    install_capture(worker, connector, 0)
     schedule = SimpleNamespace(
         finished_req_ids=set(),
         preempted_req_ids=set(),
@@ -112,12 +112,13 @@ def test_mtp_draft_forward_does_not_trigger_target_capture(upstream_types, devic
                 req_id="request",
                 prompt_token_ids=[10, 11],
                 sampling_params=SimpleNamespace(
+                    max_tokens=1,
                     extra_args={
                         "kv_transfer_params": {
                             FLAG: True,
                             HANDLE: "handle",
                         }
-                    }
+                    },
                 ),
             )
         ],
@@ -126,5 +127,16 @@ def test_mtp_draft_forward_does_not_trigger_target_capture(upstream_types, devic
     assert runner.execute_model(schedule) is None
     output = runner.execute_model_state.hidden_states
     runner.drafter.model(output)
-    connector.capture_rows.assert_called_once()
-    assert connector.capture_rows.call_args.args[1] is output
+    output.zero_()
+    assert connector.captures["request"].data == torch.ones(3).numpy().tobytes()
+
+
+def test_non_owner_keeps_the_unwrapped_runner(upstream_types):
+    model, _, gpu = upstream_types
+    runner = gpu()
+    runner.execute_model = original = Mock()
+    worker = SimpleNamespace(
+        get_model=lambda: SimpleNamespace(model=model()), model_runner=runner
+    )
+    install_capture(worker, object(), 1)
+    assert runner.execute_model is original

@@ -1,0 +1,11 @@
+{
+  "vllm": "0.35.0+cpu",
+  "location": "/tmp/vllm035-runtime/lib/python3.12/site-packages/vllm",
+  "upstream": "4cc0dd4cb95e7cbe783e2532778520cfda95b914",
+  "python_files": 3746,
+  "matching": 3745,
+  "different": [
+    "_version.py"
+  ],
+  "absent": []
+}

@@ -1,0 +1,672 @@
+{
+  "eager/1x1-eager": {
+    "untargeted_successes": [
+      18.0
+    ],
+    "targeted_successes": [
+      6.0
+    ],
+    "targeted_vs_control": {
+      "min_cosine": 1.0,
+      "max_relative_l2": 0.0
+    },
+    "drafted": 0,
+    "accepted": 0,
+    "short_text": {
+      "min_cosine": 0.9998496174812317,
+      "max_relative_l2": 0.01739526353776455
+    },
+    "short_image": {
+      "min_cosine": 0.9986095428466797,
+      "max_relative_l2": 0.05286160483956337
+    },
+    "short": {
+      "min_cosine": 0.9986095428466797,
+      "max_relative_l2": 0.05286160483956337,
+      "pass": false
+    },
+    "long_text": {
+      "min_cosine": 0.9998376369476318,
+      "max_relative_l2": 0.018040688708424568
+    },
+    "long_image": {
+      "min_cosine": 0.9995145201683044,
+      "max_relative_l2": 0.031184587627649307
+    },
+    "long": {
+      "min_cosine": 0.9995145201683044,
+      "max_relative_l2": 0.031184587627649307,
+      "pass": true
+    },
+    "long_cache_hit_tokens": 14080.0
+  },
+  "eager/1x2-eager": {
+    "untargeted_successes": [
+      8.0,
+      10.0
+    ],
+    "targeted_successes": [
+      6.0,
+      6.0
+    ],
+    "targeted_vs_control": {
+      "min_cosine": 1.0,
+      "max_relative_l2": 0.0
+    },
+    "drafted": 0,
+    "accepted": 0,
+    "short_text": {
+      "min_cosine": 0.9998496174812317,
+      "max_relative_l2": 0.01739526353776455
+    },
+    "short_image": {
+      "min_cosine": 0.9986095428466797,
+      "max_relative_l2": 0.05286160483956337
+    },
+    "short": {
+      "min_cosine": 0.9986095428466797,
+      "max_relative_l2": 0.05286160483956337,
+      "pass": false
+    },
+    "long_text": {
+      "min_cosine": 0.9998376369476318,
+      "max_relative_l2": 0.018040688708424568
+    },
+    "long_image": {
+      "min_cosine": 0.9995251297950745,
+      "max_relative_l2": 0.030840419232845306
+    },
+    "long": {
+      "min_cosine": 0.9995251297950745,
+      "max_relative_l2": 0.030840419232845306,
+      "pass": true
+    },
+    "long_cache_hit_tokens": 14080.0
+  },
+  "eager/2x1-eager": {
+    "untargeted_successes": [
+      18.0
+    ],
+    "targeted_successes": [
+      6.0
+    ],
+    "targeted_vs_control": {
+      "min_cosine": 0.9992914795875549,
+      "max_relative_l2": 0.03770587593317032
+    },
+    "drafted": 0,
+    "accepted": 0,
+    "short_text": {
+      "min_cosine": 0.9998530745506287,
+      "max_relative_l2": 0.017288554459810257
+    },
+    "short_image": {
+      "min_cosine": 0.999344527721405,
+      "max_relative_l2": 0.03634262457489967
+    },
+    "short": {
+      "min_cosine": 0.999344527721405,
+      "max_relative_l2": 0.03634262457489967,
+      "pass": true
+    },
+    "long_text": {
+      "min_cosine": 0.9998196959495544,
+      "max_relative_l2": 0.01909283548593521
+    },
+    "long_image": {
+      "min_cosine": 0.9996004700660706,
+      "max_relative_l2": 0.02827022410929203
+    },
+    "long": {
+      "min_cosine": 0.9996004700660706,
+      "max_relative_l2": 0.02827022410929203,
+      "pass": true
+    },
+    "long_cache_hit_tokens": 14080.0
+  },
+  "eager/2x2-eager": {
+    "untargeted_successes": [
+      9.0,
+      9.0
+    ],
+    "targeted_successes": [
+      6.0,
+      6.0
+    ],
+    "targeted_vs_control": {
+      "min_cosine": 0.9992914795875549,
+      "max_relative_l2": 0.03770587593317032
+    },
+    "drafted": 0,
+    "accepted": 0,
+    "short_text": {
+      "min_cosine": 0.9998530745506287,
+      "max_relative_l2": 0.017288554459810257
+    },
+    "short_image": {
+      "min_cosine": 0.999344527721405,
+      "max_relative_l2": 0.03634262457489967
+    },
+    "short": {
+      "min_cosine": 0.999344527721405,
+      "max_relative_l2": 0.03634262457489967,
+      "pass": true
+    },
+    "long_text": {
+      "min_cosine": 0.9998550415039062,
+      "max_relative_l2": 0.017155077308416367
+    },
+    "long_image": {
+      "min_cosine": 0.9996843934059143,
+      "max_relative_l2": 0.02516750805079937
+    },
+    "long": {
+      "min_cosine": 0.9996843934059143,
+      "max_relative_l2": 0.02516750805079937,
+      "pass": true
+    },
+    "long_cache_hit_tokens": 14080.0
+  },
+  "modes/1x1-compiled": {
+    "untargeted_successes": [
+      18.0
+    ],
+    "targeted_successes": [
+      6.0
+    ],
+    "targeted_vs_control": {
+      "min_cosine": 0.999901294708252,
+      "max_relative_l2": 0.01410133671015501
+    },
+    "drafted": 0,
+    "accepted": 0,
+    "short_text": {
+      "min_cosine": 0.9998633861541748,
+      "max_relative_l2": 0.016565511003136635
+    },
+    "short_image": {
+      "min_cosine": 0.9985131025314331,
+      "max_relative_l2": 0.05461708456277847
+    },
+    "short": {
+      "min_cosine": 0.9985131025314331,
+      "max_relative_l2": 0.05461708456277847,
+      "pass": false
+    },
+    "long_text": {
+      "min_cosine": 0.9998779892921448,
+      "max_relative_l2": 0.01563919335603714
+    },
+    "long_image": {
+      "min_cosine": 0.9995507597923279,
+      "max_relative_l2": 0.029979800805449486
+    },
+    "long": {
+      "min_cosine": 0.9995507597923279,
+      "max_relative_l2": 0.029979800805449486,
+      "pass": true
+    },
+    "long_cache_hit_tokens": 14080.0
+  },
+  "modes/1x1-eager": {
+    "untargeted_successes": [
+      18.0
+    ],
+    "targeted_successes": [
+      6.0
+    ],
+    "targeted_vs_control": {
+      "min_cosine": 1.0000001192092896,
+      "max_relative_l2": 0.0
+    },
+    "drafted": 0,
+    "accepted": 0,
+    "short_text": {
+      "min_cosine": 0.9998496174812317,
+      "max_relative_l2": 0.01739526353776455
+    },
+    "short_image": {
+      "min_cosine": 0.9986095428466797,
+      "max_relative_l2": 0.05286160483956337
+    },
+    "short": {
+      "min_cosine": 0.9986095428466797,
+      "max_relative_l2": 0.05286160483956337,
+      "pass": false
+    },
+    "long_text": {
+      "min_cosine": 0.9998608827590942,
+      "max_relative_l2": 0.01677357591688633
+    },
+    "long_image": {
+      "min_cosine": 0.999517023563385,
+      "max_relative_l2": 0.031100459396839142
+    },
+    "long": {
+      "min_cosine": 0.999517023563385,
+      "max_relative_l2": 0.031100459396839142,
+      "pass": true
+    },
+    "long_cache_hit_tokens": 14080.0
+  },
+  "modes/1x1-mtp": {
+    "untargeted_successes": [
+      18.0
+    ],
+    "targeted_successes": [
+      6.0
+    ],
+    "targeted_vs_control": {
+      "min_cosine": 0.9997992515563965,
+      "max_relative_l2": 0.020153874531388283
+    },
+    "drafted": 54.0,
+    "accepted": 29.0,
+    "short_text": {
+      "min_cosine": 0.9998785853385925,
+      "max_relative_l2": 0.015600087121129036
+    },
+    "short_image": {
+      "min_cosine": 0.9986143112182617,
+      "max_relative_l2": 0.05276096612215042
+    },
+    "short": {
+      "min_cosine": 0.9986143112182617,
+      "max_relative_l2": 0.05276096612215042,
+      "pass": false
+    },
+    "long_text": {
+      "min_cosine": 0.9998425841331482,
+      "max_relative_l2": 0.017962684854865074
+    },
+    "long_image": {
+      "min_cosine": 0.999559223651886,
+      "max_relative_l2": 0.02970609813928604
+    },
+    "long": {
+      "min_cosine": 0.999559223651886,
+      "max_relative_l2": 0.02970609813928604,
+      "pass": true
+    },
+    "long_cache_hit_tokens": 14080.0
+  },
+  "distributed-modes/1x1-eager": {
+    "untargeted_successes": [
+      18.0
+    ],
+    "targeted_successes": [
+      6.0
+    ],
+    "targeted_vs_control": {
+      "min_cosine": 1.0,
+      "max_relative_l2": 0.0
+    },
+    "drafted": 0,
+    "accepted": 0,
+    "short_text": {
+      "min_cosine": 0.9998496174812317,
+      "max_relative_l2": 0.01739526353776455
+    },
+    "short_image": {
+      "min_cosine": 0.9986095428466797,
+      "max_relative_l2": 0.05286160483956337
+    },
+    "short": {
+      "min_cosine": 0.9986095428466797,
+      "max_relative_l2": 0.05286160483956337,
+      "pass": false
+    },
+    "long_text": {
+      "min_cosine": 0.9998376369476318,
+      "max_relative_l2": 0.018040688708424568
+    },
+    "long_image": {
+      "min_cosine": 0.9995145201683044,
+      "max_relative_l2": 0.031184587627649307
+    },
+    "long": {
+      "min_cosine": 0.9995145201683044,
+      "max_relative_l2": 0.031184587627649307,
+      "pass": true
+    },
+    "long_cache_hit_tokens": 14080.0
+  },
+  "distributed-modes/1x2-compiled": {
+    "untargeted_successes": [
+      10.0,
+      8.0
+    ],
+    "targeted_successes": [
+      6.0,
+      6.0
+    ],
+    "targeted_vs_control": {
+      "min_cosine": 0.9998726844787598,
+      "max_relative_l2": 0.015977058559656143
+    },
+    "drafted": 0,
+    "accepted": 0,
+    "short_text": {
+      "min_cosine": 0.9998633861541748,
+      "max_relative_l2": 0.016565511003136635
+    },
+    "short_image": {
+      "min_cosine": 0.9985131025314331,
+      "max_relative_l2": 0.05461708456277847
+    },
+    "short": {
+      "min_cosine": 0.9985131025314331,
+      "max_relative_l2": 0.05461708456277847,
+      "pass": false
+    },
+    "long_text": {
+      "min_cosine": 0.9998921155929565,
+      "max_relative_l2": 0.014701959677040577
+    },
+    "long_image": {
+      "min_cosine": 0.999510645866394,
+      "max_relative_l2": 0.03132513910531998
+    },
+    "long": {
+      "min_cosine": 0.999510645866394,
+      "max_relative_l2": 0.03132513910531998,
+      "pass": true
+    },
+    "long_cache_hit_tokens": 14080.0
+  },
+  "distributed-modes/1x2-mtp": {
+    "untargeted_successes": [
+      8.0,
+      10.0
+    ],
+    "targeted_successes": [
+      6.0,
+      6.0
+    ],
+    "targeted_vs_control": {
+      "min_cosine": 0.9998129606246948,
+      "max_relative_l2": 0.01942019909620285
+    },
+    "drafted": 54.0,
+    "accepted": 29.0,
+    "short_text": {
+      "min_cosine": 0.9998785853385925,
+      "max_relative_l2": 0.015600087121129036
+    },
+    "short_image": {
+      "min_cosine": 0.9986143112182617,
+      "max_relative_l2": 0.05276096612215042
+    },
+    "short": {
+      "min_cosine": 0.9986143112182617,
+      "max_relative_l2": 0.05276096612215042,
+      "pass": false
+    },
+    "long_text": {
+      "min_cosine": 0.9998720288276672,
+      "max_relative_l2": 0.01601523533463478
+    },
+    "long_image": {
+      "min_cosine": 0.9994946718215942,
+      "max_relative_l2": 0.031816527247428894
+    },
+    "long": {
+      "min_cosine": 0.9994946718215942,
+      "max_relative_l2": 0.031816527247428894,
+      "pass": true
+    },
+    "long_cache_hit_tokens": 14080.0
+  },
+  "distributed-modes/2x1-compiled": {
+    "untargeted_successes": [
+      18.0
+    ],
+    "targeted_successes": [
+      6.0
+    ],
+    "targeted_vs_control": {
+      "min_cosine": 0.999325156211853,
+      "max_relative_l2": 0.03690359741449356
+    },
+    "drafted": 0,
+    "accepted": 0,
+    "short_text": {
+      "min_cosine": 0.9999191761016846,
+      "max_relative_l2": 0.012734898366034031
+    },
+    "short_image": {
+      "min_cosine": 0.9992740750312805,
+      "max_relative_l2": 0.03814004734158516
+    },
+    "short": {
+      "min_cosine": 0.9992740750312805,
+      "max_relative_l2": 0.03814004734158516,
+      "pass": true
+    },
+    "long_text": {
+      "min_cosine": 0.9998826384544373,
+      "max_relative_l2": 0.015327217057347298
+    },
+    "long_image": {
+      "min_cosine": 0.9996007680892944,
+      "max_relative_l2": 0.028261078521609306
+    },
+    "long": {
+      "min_cosine": 0.9996007680892944,
+      "max_relative_l2": 0.028261078521609306,
+      "pass": true
+    },
+    "long_cache_hit_tokens": 14080.0
+  },
+  "distributed-modes/2x1-mtp": {
+    "untargeted_successes": [
+      18.0
+    ],
+    "targeted_successes": [
+      6.0
+    ],
+    "targeted_vs_control": {
+      "min_cosine": 0.9993625283241272,
+      "max_relative_l2": 0.035728391259908676
+    },
+    "drafted": 54.0,
+    "accepted": 29.0,
+    "short_text": {
+      "min_cosine": 0.9998814463615417,
+      "max_relative_l2": 0.01546148955821991
+    },
+    "short_image": {
+      "min_cosine": 0.9988507032394409,
+      "max_relative_l2": 0.04805799573659897
+    },
+    "short": {
+      "min_cosine": 0.9988507032394409,
+      "max_relative_l2": 0.04805799573659897,
+      "pass": false
+    },
+    "long_text": {
+      "min_cosine": 0.9998683929443359,
+      "max_relative_l2": 0.016311747953295708
+    },
+    "long_image": {
+      "min_cosine": 0.9995843172073364,
+      "max_relative_l2": 0.028846969828009605
+    },
+    "long": {
+      "min_cosine": 0.9995843172073364,
+      "max_relative_l2": 0.028846969828009605,
+      "pass": true
+    },
+    "long_cache_hit_tokens": 14080.0
+  },
+  "distributed-modes/2x2-compiled": {
+    "untargeted_successes": [
+      9.0,
+      9.0
+    ],
+    "targeted_successes": [
+      6.0,
+      6.0
+    ],
+    "targeted_vs_control": {
+      "min_cosine": 0.999325156211853,
+      "max_relative_l2": 0.03690359741449356
+    },
+    "drafted": 0,
+    "accepted": 0,
+    "short_text": {
+      "min_cosine": 0.9999191761016846,
+      "max_relative_l2": 0.012734898366034031
+    },
+    "short_image": {
+      "min_cosine": 0.9992740750312805,
+      "max_relative_l2": 0.03814004734158516
+    },
+    "short": {
+      "min_cosine": 0.9992740750312805,
+      "max_relative_l2": 0.03814004734158516,
+      "pass": true
+    },
+    "long_text": {
+      "min_cosine": 0.9998812675476074,
+      "max_relative_l2": 0.015419280156493187
+    },
+    "long_image": {
+      "min_cosine": 0.9995690584182739,
+      "max_relative_l2": 0.02936253324151039
+    },
+    "long": {
+      "min_cosine": 0.9995690584182739,
+      "max_relative_l2": 0.02936253324151039,
+      "pass": true
+    },
+    "long_cache_hit_tokens": 14080.0
+  },
+  "distributed-modes/2x2-mtp": {
+    "untargeted_successes": [
+      9.0,
+      9.0
+    ],
+    "targeted_successes": [
+      6.0,
+      6.0
+    ],
+    "targeted_vs_control": {
+      "min_cosine": 0.9993625283241272,
+      "max_relative_l2": 0.035728391259908676
+    },
+    "drafted": 54.0,
+    "accepted": 29.0,
+    "short_text": {
+      "min_cosine": 0.9998814463615417,
+      "max_relative_l2": 0.01546148955821991
+    },
+    "short_image": {
+      "min_cosine": 0.9988507032394409,
+      "max_relative_l2": 0.04805799573659897
+    },
+    "short": {
+      "min_cosine": 0.9988507032394409,
+      "max_relative_l2": 0.04805799573659897,
+      "pass": false
+    },
+    "long_text": {
+      "min_cosine": 0.9998328685760498,
+      "max_relative_l2": 0.01833527162671089
+    },
+    "long_image": {
+      "min_cosine": 0.9995905160903931,
+      "max_relative_l2": 0.02862681820988655
+    },
+    "long": {
+      "min_cosine": 0.9995905160903931,
+      "max_relative_l2": 0.02862681820988655,
+      "pass": true
+    },
+    "long_cache_hit_tokens": 14080.0
+  },
+  "direct-2x2-mtp": {
+    "untargeted_successes": [
+      9.0,
+      9.0
+    ],
+    "targeted_successes": [
+      6.0,
+      6.0
+    ],
+    "targeted_vs_control": {
+      "min_cosine": 0.9993625283241272,
+      "max_relative_l2": 0.035728391259908676
+    },
+    "drafted": 54.0,
+    "accepted": 29.0,
+    "short_text": {
+      "min_cosine": 0.9998814463615417,
+      "max_relative_l2": 0.01546148955821991
+    },
+    "short_image": {
+      "min_cosine": 0.9988507032394409,
+      "max_relative_l2": 0.04805799573659897
+    },
+    "short": {
+      "min_cosine": 0.9988507032394409,
+      "max_relative_l2": 0.04805799573659897,
+      "pass": false
+    },
+    "long_text": {
+      "min_cosine": 0.9998328685760498,
+      "max_relative_l2": 0.01833527162671089
+    },
+    "long_image": {
+      "min_cosine": 0.9995905160903931,
+      "max_relative_l2": 0.02862681820988655
+    },
+    "long": {
+      "min_cosine": 0.9995905160903931,
+      "max_relative_l2": 0.02862681820988655,
+      "pass": true
+    },
+    "long_cache_hit_tokens": 14080.0
+  },
+  "compiled-mtp": {
+    "untargeted_successes": [
+      18.0
+    ],
+    "targeted_successes": [
+      6.0
+    ],
+    "targeted_vs_control": {
+      "min_cosine": 0.999896764755249,
+      "max_relative_l2": 0.014376969076693058
+    },
+    "drafted": 54.0,
+    "accepted": 29.0,
+    "short_text": {
+      "min_cosine": 0.9998834133148193,
+      "max_relative_l2": 0.01531106699258089
+    },
+    "short_image": {
+      "min_cosine": 0.9986013174057007,
+      "max_relative_l2": 0.05300872027873993
+    },
+    "short": {
+      "min_cosine": 0.9986013174057007,
+      "max_relative_l2": 0.05300872027873993,
+      "pass": false
+    },
+    "long_text": {
+      "min_cosine": 0.9998722076416016,
+      "max_relative_l2": 0.016084684059023857
+    },
+    "long_image": {
+      "min_cosine": 0.9994977712631226,
+      "max_relative_l2": 0.03171176463365555
+    },
+    "long": {
+      "min_cosine": 0.9994977712631226,
+      "max_relative_l2": 0.03171176463365555,
+      "pass": true
+    },
+    "long_cache_hit_tokens": 14080.0
+  }
+}

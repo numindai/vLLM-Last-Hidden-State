@@ -1,0 +1,22 @@
+{
+  "MANIFEST.in": "433f816db5f4892f1adcd4f1fcbefadb7082158a2a59439d217e9d248b3cada6",
+  "README.md": "7f520bff02d6b0d40d83b124c1c6f8925da61da33a17af381226485167fb778a",
+  "pyproject.toml": "32170f53a9b0a7c98e932ccc80dc73043185227c6cbb96417aaacb2c2fdf9d6f",
+  "validation/diagnose_image.py": "86088c372c4538db35baf603c579d92496bb60adc582fe87ed830b2c55634a6f",
+  "validation/run_matrix.py": "d46d5ddcbeec4ad5db042f1b62b0b34e782fd8ec5629ae14072123b1b732ae0f",
+  "validation/runtime_fixtures.py": "0123ce4ddd49bde04cf25a927fa7fee2261ea1885cdc98cfa4488f26981614ec",
+  "validation/test_compat.py": "97337da758d72c40e8eb3a3a25b21ed4dd14658625e65648dcc5ff66bd672eaa",
+  "validation/test_distributed.py": "3ab639d82270764fa46c741f144fbe6ad8d66df2c2212c8072c74077523a5d57",
+  "validation/test_extension.py": "0de807ac7cd3b6b6282863b5e56be8b9a00ac2052276d3d3de7fe45d03831b4c",
+  "validation/test_startup.py": "fddf56ee588d42e4d528735538ebd34deb26a99b924decaff1be2d52a6913ef0",
+  "validation/validate_hidden_state.py": "f259a363982af2f565ad17d05acd54b9ff1b62792fe83084aa6785356d441875",
+  "validation/validate_mtp.py": "c53a804383ad78e7218429c1ca1edd3b9b79b19cfb7f8cb9da7474a2e100e564",
+  "validation/validate_pressure.py": "7f84107c79a96022b268449cdb4ca9e984748aa331e95267910975c74619bb9f",
+  "vllm_last_hidden_state/__init__.py": "dac5522439905089402bf7239ab588c7012dfe5b222776812e79e6865f050e8e",
+  "vllm_last_hidden_state/capture.py": "fb426bd6901ff80eb58dfb7b8b2af490a7ca4f4653365255aebff3a89e2c4041",
+  "vllm_last_hidden_state/compat.py": "c3dfc1e032c64e38933a8219be83bc8af3468586a79bdf743b615edc25c1fa59",
+  "vllm_last_hidden_state/connector.py": "66d435c34bce015ed43b1e7d7a096131603b6f7fdb5011b45cfb8f2a1fe14708",
+  "vllm_last_hidden_state/endpoint.py": "c5794cb0f05629bf35672135e99fb63179a7c97f92792f095bf427ee6fe25336",
+  "vllm_last_hidden_state/serve.py": "d0a3ea649839550b8ca8ae5e7f6731a156c70f14461ac48a24f24779521e07ee",
+  "vllm_last_hidden_state/worker.py": "c4dab244e8ff9cb1fff7f1e9087c128c45f38fd50c63667705d72c8acb6754b3"
+}
