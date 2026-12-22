@@ -1,5 +1,8 @@
 # vLLM 0.35.0 compatibility and distributed validation
 
+> **22 December 2026 update.** See the [CUDA correction and two-H100 results](CUDA-v0.35.0.md).
+> The original CPU audit and its limitations are preserved below.
+
 21 December 2026 · standalone extension · local working tree
 
 **Distributed delivery passed on real CPU processes. Short-image parity failed

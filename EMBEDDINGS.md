@@ -63,8 +63,9 @@ changes to upstream source.
    vLLM handles request routing, aborts and response delivery to the originating
    API process.
 3. `worker.py` uses the actual TP group rank. Both native text and multimodal
-   wrappers reach `Qwen3_5Model`, which inherits `Qwen3NextModel.forward`.
-   Standard row-parallel projections reduce their partial outputs. The MoE
+   wrappers reach the platform's `Qwen3_5Model` selected by `vllm.models.qwen3_5`.
+   CPU inherits `Qwen3NextModel.forward`. NVIDIA has its own decoder and
+   fuses any outstanding tensor-parallel reduction into the final norm. The MoE
    sequence-parallel path gathers normalized rows and removes token padding
    before returning. The final RMSNorm therefore yields a complete hidden
    dimension and all active positions on TP rank zero of **each** replica.
@@ -105,7 +106,8 @@ There is no retained result store, expiry sweep, cancellation list or
 destructive retrieval. Live state scales with scheduled prefills and in-flight
 batches. The connector neither transfers KV blocks nor delays their release.
 
-This ordering is version-specific. The
+This ordering is version-specific. The [CUDA report](validation/CUDA-v0.35.0.md)
+records the platform selection fix and two-H100 results. The
 [upgrade report](validation/UPGRADE-v0.35.0.md) records the source audit,
 supported topology boundaries, CPU runs, failed comparisons and accelerator
 gaps. Preserve the [previous report](validation/UPGRADE-v0.34.0.md) when

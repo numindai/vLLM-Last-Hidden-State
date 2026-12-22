@@ -1,0 +1,148 @@
+{
+  "1x1-eager": {
+    "checks": {
+      "baseline-short": true,
+      "baseline-long": true,
+      "baseline-server": true,
+      "plugin-mixed": true,
+      "plugin-short": false,
+      "plugin-long": true,
+      "plugin-server": true
+    },
+    "baseline_full_dispatches": 0,
+    "baseline_full_shapes": [],
+    "plugin_full_dispatches": 0,
+    "plugin_full_shapes": [],
+    "short_text": {
+      "min_cosine": 0.9998789429664612,
+      "max_relative_l2": 0.01557469554245472,
+      "passed": 4,
+      "total": 4
+    },
+    "short_image": {
+      "min_cosine": 0.9987943172454834,
+      "max_relative_l2": 0.04932872951030731,
+      "passed": 0,
+      "total": 2
+    },
+    "prefix_cache_hit_tokens": 12672,
+    "long_text": {
+      "min_cosine": 0.9998629093170166,
+      "max_relative_l2": 0.01658967323601246,
+      "passed": 4,
+      "total": 4
+    },
+    "long_image": {
+      "min_cosine": 0.9995171427726746,
+      "max_relative_l2": 0.03108498826622963,
+      "passed": 2,
+      "total": 2
+    },
+    "balanced": [
+      18.0
+    ],
+    "targeted": [
+      6.0
+    ],
+    "min_targeted_cosine": 1.0000001192092896
+  },
+  "2x1-async": {
+    "checks": {
+      "baseline-short": true,
+      "baseline-long": true,
+      "baseline-server": true,
+      "plugin-mixed": false,
+      "plugin-short": false,
+      "plugin-long": true,
+      "plugin-server": true
+    },
+    "baseline_full_dispatches": 4,
+    "baseline_full_shapes": [
+      [
+        1,
+        1
+      ]
+    ],
+    "plugin_full_dispatches": 90,
+    "plugin_full_shapes": [
+      [
+        1,
+        1
+      ]
+    ],
+    "short_text": {
+      "min_cosine": 0.9998347759246826,
+      "max_relative_l2": 0.01819525472819805,
+      "passed": 4,
+      "total": 4
+    },
+    "short_image": {
+      "min_cosine": 0.9989825487136841,
+      "max_relative_l2": 0.04518318548798561,
+      "passed": 0,
+      "total": 2
+    },
+    "prefix_cache_hit_tokens": 12672,
+    "long_text": {
+      "min_cosine": 0.9998080730438232,
+      "max_relative_l2": 0.019599374383687973,
+      "passed": 4,
+      "total": 4
+    },
+    "long_image": {
+      "min_cosine": 0.9993152618408203,
+      "max_relative_l2": 0.03701484948396683,
+      "passed": 2,
+      "total": 2
+    }
+  },
+  "1x2-async": {
+    "checks": {
+      "baseline-short": true,
+      "baseline-long": true,
+      "baseline-server": false,
+      "plugin-mixed": true,
+      "plugin-short": false,
+      "plugin-long": true,
+      "plugin-server": false
+    },
+    "baseline_full_dispatches": 0,
+    "baseline_full_shapes": [],
+    "plugin_full_dispatches": 0,
+    "plugin_full_shapes": [],
+    "short_text": {
+      "min_cosine": 0.9998789429664612,
+      "max_relative_l2": 0.01557469554245472,
+      "passed": 4,
+      "total": 4
+    },
+    "short_image": {
+      "min_cosine": 0.9989261627197266,
+      "max_relative_l2": 0.046433910727500916,
+      "passed": 0,
+      "total": 2
+    },
+    "prefix_cache_hit_tokens": 12672,
+    "long_text": {
+      "min_cosine": 0.9998629093170166,
+      "max_relative_l2": 0.01658967323601246,
+      "passed": 4,
+      "total": 4
+    },
+    "long_image": {
+      "min_cosine": 0.9995171427726746,
+      "max_relative_l2": 0.03108498826622963,
+      "passed": 2,
+      "total": 2
+    },
+    "balanced": [
+      8.0,
+      10.0
+    ],
+    "targeted": [
+      6.0,
+      6.0
+    ],
+    "min_targeted_cosine": 1.0000001192092896
+  }
+}

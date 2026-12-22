@@ -161,7 +161,7 @@ Choose and evaluate your prompting and normalization strategy for your task.
 | Models | Native Qwen3.5 architecture |
 | API | Python `/v1/chat/completions`; extraction requires `n=1`, `stream=False`, and one output token |
 | Execution | Fixed `mp` groups on CPU or CUDA, including TP, DP and TP × DP |
-| Scheduling | Prefix caching and chunked prefill tested on CPU. GPU graphs and async execution await validation. |
+| Scheduling | Prefix caching and chunked prefill on CPU and CUDA. Async scheduling and CUDA graph replay tested on two H100s. |
 | Speculation | MTP target-state capture; other speculative methods unsupported |
 | Precision | Model dtype/quantization follow the installed vLLM backend |
 | Exclusions | Pipeline/context parallelism, Ray, elastic or fault-tolerant groups, custom schedulers, LoRA, other KV connectors and the Rust frontend |
@@ -190,6 +190,12 @@ vllm-last-hidden-state Qwen/Qwen3.5-0.8B \
 
 ### Validation limits
 
+The [two-H100 check](validation/CUDA-v0.35.0.md) covers Qwen3.5-0.8B BF16
+with TP=2 or DP=2 and async scheduling. All text and long-image comparisons
+passed. The short PNG fell below the 0.999 cosine threshold in both modes.
+If you installed the original 0.35.0 wheel and CUDA startup rejects Qwen3.5,
+download the replacement wheel and reinstall it without using a cached copy.
+
 The [0.35.0 report](validation/UPGRADE-v0.35.0.md) covers real Qwen3.5-0.8B
 BF16 CPU processes with TP/DP of 1/1, 2/1, 1/2 and 2/2. Long text and image
 checks passed, including measured cache hits and plugin-disabled generation
@@ -198,8 +204,8 @@ controls. Single-worker compilation and eager MTP also passed the long suite.
 **Short images can exceed the Transformers tolerance.** The short PNG failed
 at TP=1 and passed at TP=2 in the non-speculative eager CPU runs.
 The 2×2 MTP run also missed cosine. Test your own model and
-prompt before depending on numerical parity. CUDA, graph replay, async scheduling
-and multi-node execution have no live evidence here. The selected row incurs a
+prompt before depending on numerical parity. GPU MTP, four-GPU TP × DP
+and multi-node execution remain untested. The selected row incurs a
 synchronous copy and response serialization cost. See the
 [0.34.0 report](validation/UPGRADE-v0.34.0.md) for previous results and failures.
 

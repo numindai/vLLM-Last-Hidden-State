@@ -25,7 +25,7 @@ def upstream_types(monkeypatch):
         pass
 
     for path, symbol, cls in [
-        ("vllm.model_executor.models.qwen3_5", "Qwen3_5Model", Model),
+        ("vllm.models.qwen3_5", "Qwen3_5Model", Model),
         ("vllm.v1.worker.gpu.model_runner", "GPUModelRunner", GPU),
         ("vllm.v1.worker.cpu.model_runner", "CPUModelRunner", CPU),
     ]:

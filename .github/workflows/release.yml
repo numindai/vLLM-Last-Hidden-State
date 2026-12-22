@@ -71,17 +71,37 @@ jobs:
         with:
           name: distributions
           path: dist
-      - name: Create release with wheel and source distribution
+      - name: Publish wheel and source distribution
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ github.ref_name }}
-        run: >-
-          gh release create "$RELEASE_TAG" dist/*
-          --verify-tag --title "$RELEASE_TAG" --generate-notes
+        run: |
+          set -euo pipefail
+          # One-time correction of the original 0.35.0 CUDA startup failure.
+          if [[ "$GH_REPO" == "numindai/vLLM-Last-Hidden-State" && "$RELEASE_TAG" == "v0.35.0" ]]; then
+            test "$(gh api "repos/$GH_REPO/commits/$RELEASE_TAG" --jq .sha)" = "$GITHUB_SHA"
+            gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG" | jq -e '
+              .id == 491233842 and (.assets | map(.digest) | sort) == [
+                "sha256:1694d2af3b7cf9a230fbc8a7f3182f520364ab1825b5f2b0c4fa84f6b0f5e0cd",
+                "sha256:558a8ee9f83dcbb24b5f78a33de05cd1d0b72d14e0d72ecebbc402081f219be7"
+              ]'
+            gh release upload "$RELEASE_TAG" --clobber \
+              dist/vllm_last_hidden_state-0.35.0-py3-none-any.whl \
+              dist/vllm_last_hidden_state-0.35.0.tar.gz
+            gh release edit "$RELEASE_TAG" --notes-file - <<'NOTES'
+          **CUDA startup fix, 22 December 2026.** The wheel and source archive were replaced under the same version. If you installed the original 0.35.0, download the new wheel and reinstall it without using a cached copy.
+
+          The extension now recognizes vLLM's native NVIDIA Qwen3.5 decoder. Two-H100 tests passed text and long-image comparisons with TP=2 and DP=2. Short PNG comparisons missed the cosine threshold. See the [CUDA validation report](https://github.com/numindai/vLLM-Last-Hidden-State/blob/v0.35.0/validation/CUDA-v0.35.0.md).
+
+          [Full changelog](https://github.com/numindai/vLLM-Last-Hidden-State/compare/v0.34.0...v0.35.0)
+          NOTES
+          else
+            gh release create "$RELEASE_TAG" dist/* --verify-tag --title "$RELEASE_TAG" --generate-notes
+          fi
 
   pypi:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && vars.PYPI_PUBLISH == 'true'
+    if: github.event_name == 'push' && github.event.created && startsWith(github.ref, 'refs/tags/v') && vars.PYPI_PUBLISH == 'true'
     needs: build
     runs-on: ubuntu-latest
     environment:

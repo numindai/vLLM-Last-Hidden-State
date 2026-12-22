@@ -232,7 +232,7 @@ class CaptureAdapter:
 def install_capture(
     worker: "Worker", connector: "LastHiddenStateConnector", rank: int
 ) -> None:
-    from vllm.model_executor.models.qwen3_5 import Qwen3_5Model
+    from vllm.models.qwen3_5 import Qwen3_5Model
     from vllm.v1.worker.cpu.model_runner import CPUModelRunner
     from vllm.v1.worker.gpu.model_runner import GPUModelRunner
 

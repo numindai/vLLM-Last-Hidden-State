@@ -7,7 +7,8 @@ and [supported configurations](README.md#supported-configurations).
 Version and activation conflicts are checked at startup; model/runtime
 restrictions are checked in the connector and compatibility module.
 
-Current upgrade: [vLLM 0.35.0 source audit and CPU validation](validation/UPGRADE-v0.35.0.md).
+For vLLM 0.35.0 see the [CUDA correction and H100 results](validation/CUDA-v0.35.0.md)
+and the [original source audit and CPU validation](validation/UPGRADE-v0.35.0.md).
 Previous reports include [vLLM 0.34.0](validation/UPGRADE-v0.34.0.md),
 [vLLM 0.33.0](validation/UPGRADE-v0.33.0.md),
 [vLLM 0.32.0](validation/UPGRADE-v0.32.0.md),
@@ -166,7 +167,7 @@ these contracts.
 | `compat.py`: V2 request lifecycle | `SchedulerOutput`, `NewRequestData`, `finish_requests`, `scheduled_new_reqs` | The scheduler resends resumed requests as new data. Retain only capture metadata, remove finished/preempted IDs, then add replacements. Skip dummy/no-forward steps without reading stale execution state. |
 | `compat.py`: packed metadata | `InputBatch`, `req_ids`, `query_start_loc_np`, `num_computed_tokens_np` | Request order, CPU offsets, query spans, output rows, and padding refer to the same forward pass. |
 | Cache/chunk scheduling | `get_computed_blocks`, `max_cache_hit_length`, `num_computed_tokens`, `async_scheduling` | A cache hit still recomputes the final prompt token; chunk/preemption offsets describe actual computed input tokens. |
-| Model representation | `Qwen3_5Model`, `Qwen3NextModel`, `self.norm`, `language_model` | Trace inherited forwards too: captured output is after final output normalization, before logits, for text and multimodal wrappers. |
+| Model representation | `vllm.models.qwen3_5`, `Qwen3_5Model`, `self.norm`, `language_model` | Follow the registry's platform selector. Trace the NVIDIA decoder and the inherited CPU forward to confirm capture after final normalization and before logits. |
 | MTP | `gpu/spec_decode/mtp/speculator.py`, `Qwen3_5MTP`, `sample_tokens`, `finalize_step` | Drafter uses a separate outer model, sharing only embeddings/head; target capture precedes drafting and deferred connector finalization. Verify packed prompt offsets during speculative verification. |
 | Runtime validation | `CompilationMode`, `device_config`, `parallel_config`, `speculative_config` | Guard names and meanings still match the supported backend, runner, executor, and normalized MTP method. Dtype/quantization validation belongs to upstream. |
 
@@ -243,6 +244,9 @@ On CUDA, compiled modes check for positive FULL runtime dispatch counts,
 and plugin startup logs must confirm effective async scheduling for the
 requested mode. Inspect the captured logs for actual compiler/kernel choices.
 A configured graph size or graph capture alone does not demonstrate replay.
+With multiple API processes, vLLM 0.35.0 disables the logger that emits these
+tables. Keep the routing run and repeat with one API process to measure replay
+on the same DP topology. See the [H100 results](validation/CUDA-v0.35.0.md).
 
 `validate_hidden_state.py` compares exact IDs, next token, usage, vector shape,
 finiteness, cosine ≥ 0.999 and relative L2 ≤ 0.05. It checks ordinary requests
